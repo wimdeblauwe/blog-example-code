@@ -1,8 +1,10 @@
 package com.wimdeblauwe.examples.spendleaf.expense.repository;
 
 import com.wimdeblauwe.examples.spendleaf.expense.Expense;
+import com.wimdeblauwe.examples.spendleaf.expense.ExpenseFilter;
 import com.wimdeblauwe.examples.spendleaf.expense.ExpenseId;
 import com.wimdeblauwe.examples.spendleaf.expense.ExpenseNotFoundException;
+import org.jspecify.annotations.Nullable;
 import org.springframework.data.domain.Page;
 import org.springframework.data.domain.PageImpl;
 import org.springframework.data.domain.PageRequest;
@@ -10,6 +12,7 @@ import org.springframework.data.domain.Pageable;
 import org.springframework.data.domain.Sort;
 import org.springframework.stereotype.Repository;
 
+import java.util.Locale;
 import java.util.UUID;
 
 @Repository
@@ -37,8 +40,13 @@ class JpaExpenseRepository implements ExpenseRepository {
     }
 
     @Override
-    public Page<Expense> findAll(Pageable pageable) {
-        Page<Expense> page = repository.findAllWithProject(PageRequest.of(pageable.getPageNumber(), pageable.getPageSize(),
+    public Page<Expense> findAll(ExpenseFilter filter, Pageable pageable) {
+        Page<Expense> page = repository.findAllWithProject(likePattern(filter.text()),
+                                                           filter.category(),
+                                                           filter.status(),
+                                                           filter.from(),
+                                                           filter.to(),
+                                                           PageRequest.of(pageable.getPageNumber(), pageable.getPageSize(),
                                                                           sortProjectByName(pageable.getSort())));
         // Return the page with the sort that was asked for, so the table still sees it sorted on "project"
         return new PageImpl<>(page.getContent(), pageable, page.getTotalElements());
@@ -47,6 +55,21 @@ class JpaExpenseRepository implements ExpenseRepository {
     @Override
     public void deleteAll() {
         repository.deleteAll();
+    }
+
+    /**
+     * Turns the text to find into a {@code like} pattern that finds it anywhere, ignoring case.
+     * The wildcards {@code %} and {@code _} (and the escape character) are escaped, so they only match themselves.
+     */
+    static @Nullable String likePattern(@Nullable String text) {
+        if (text == null) {
+            return null;
+        }
+        String escaped = text.toLowerCase(Locale.ROOT)
+                .replace("\\", "\\\\")
+                .replace("%", "\\%")
+                .replace("_", "\\_");
+        return "%" + escaped + "%";
     }
 
     /**

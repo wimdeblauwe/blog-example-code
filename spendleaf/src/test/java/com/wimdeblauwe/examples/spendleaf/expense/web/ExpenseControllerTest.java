@@ -3,6 +3,7 @@ package com.wimdeblauwe.examples.spendleaf.expense.web;
 import com.wimdeblauwe.examples.spendleaf.expense.Amount;
 import com.wimdeblauwe.examples.spendleaf.expense.Expense;
 import com.wimdeblauwe.examples.spendleaf.expense.ExpenseCategory;
+import com.wimdeblauwe.examples.spendleaf.expense.ExpenseFilter;
 import com.wimdeblauwe.examples.spendleaf.expense.ExpenseId;
 import com.wimdeblauwe.examples.spendleaf.expense.repository.ExpenseRepository;
 import com.wimdeblauwe.examples.spendleaf.expense.repository.InMemoryExpenseRepository;
@@ -151,6 +152,44 @@ class ExpenseControllerTest {
     }
 
     @Test
+    void testIndex_filteredByQueryParameters() throws Exception {
+        repository.save(expense().id(repository.nextId()).description("Hotel Ghent")
+                                .category(ExpenseCategory.TRAVEL).date(LocalDate.of(2026, 11, 10)).build());
+        repository.save(expense().id(repository.nextId()).description("Hotel breakfast")
+                                .category(ExpenseCategory.MEALS).date(LocalDate.of(2026, 11, 10)).build());
+        repository.save(expense().id(repository.nextId()).description("Hotel Bruges")
+                                .category(ExpenseCategory.TRAVEL).date(LocalDate.of(2026, 9, 1)).build());
+        repository.save(expense().id(repository.nextId()).description("Train")
+                                .category(ExpenseCategory.TRAVEL).date(LocalDate.of(2026, 11, 10)).build());
+
+        HtmlPage page = webClient.getPage("/expenses?q=+hotel+&category=TRAVEL&from=2026-11-01&to=2026-11-30");
+
+        assertThat(descriptions(page)).containsExactly("Hotel Ghent");
+    }
+
+    @Test
+    void testIndex_emptyFilterParametersDoNotFilter() throws Exception {
+        saveExpense("Taxi", LocalDate.of(2026, 11, 1), "10.00");
+
+        HtmlPage page = webClient.getPage("/expenses?q=&category=&status=&from=&to=");
+
+        assertThat(descriptions(page)).containsExactly("Taxi");
+    }
+
+    @Test
+    void testIndex_invalidFilterValue() throws Exception {
+        mockMvc.perform(get("/expenses?status=PAID"))
+                .andExpect(status().isBadRequest());
+    }
+
+    @Test
+    void testIndex_invalidSortKeepsTheFilter() throws Exception {
+        mockMvc.perform(get("/expenses?q=hotel&sort=password"))
+                .andExpect(status().is3xxRedirection())
+                .andExpect(redirectedUrl("http://localhost/expenses?q=hotel"));
+    }
+
+    @Test
     void testIndex_pagedBy10ByDefault() throws Exception {
         for (int i = 1; i <= 12; i++) {
             saveExpense("Expense " + i, LocalDate.of(2026, 11, i), "10.00");
@@ -205,7 +244,7 @@ class ExpenseControllerTest {
                 .andExpect(flash().attribute("toasts", List.of(
                         Toast.success("Expense created").withDescription("Hotel Ghent, 2 nights"))));
 
-        Expense expense = repository.findAll(PageRequest.of(0, 10)).getContent().getFirst();
+        Expense expense = repository.findAll(ExpenseFilter.none(), PageRequest.of(0, 10)).getContent().getFirst();
         assertThat(expense.getDescription()).isEqualTo("Hotel Ghent, 2 nights");
         assertThat(expense.getAmount()).isEqualTo(Amount.ofEuros("238.50"));
         assertThat(expense.getDate()).isEqualTo(LocalDate.of(2026, 11, 10));
@@ -225,7 +264,7 @@ class ExpenseControllerTest {
                                 .param("project", ""))
                 .andExpect(status().is3xxRedirection());
 
-        Expense expense = repository.findAll(PageRequest.of(0, 10)).getContent().getFirst();
+        Expense expense = repository.findAll(ExpenseFilter.none(), PageRequest.of(0, 10)).getContent().getFirst();
         assertThat(expense.getProject()).isNull();
         assertThat(expense.isBillable()).isFalse();
     }
@@ -243,7 +282,7 @@ class ExpenseControllerTest {
                 .andExpect(model().attributeHasFieldErrorCode("expense", "date", "PastOrPresent"))
                 .andExpect(model().attributeHasFieldErrorCode("expense", "category", "NotNull"));
 
-        assertThat(repository.findAll(PageRequest.of(0, 10)).getContent()).isEmpty();
+        assertThat(repository.findAll(ExpenseFilter.none(), PageRequest.of(0, 10)).getContent()).isEmpty();
     }
 
     @Test

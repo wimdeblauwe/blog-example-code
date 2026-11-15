@@ -3,7 +3,9 @@ package com.wimdeblauwe.examples.spendleaf.expense.repository;
 import com.wimdeblauwe.examples.spendleaf.expense.Amount;
 import com.wimdeblauwe.examples.spendleaf.expense.Expense;
 import com.wimdeblauwe.examples.spendleaf.expense.ExpenseCategory;
+import com.wimdeblauwe.examples.spendleaf.expense.ExpenseFilter;
 import com.wimdeblauwe.examples.spendleaf.expense.ExpenseId;
+import com.wimdeblauwe.examples.spendleaf.expense.ExpenseMother;
 import com.wimdeblauwe.examples.spendleaf.expense.ExpenseNotFoundException;
 import com.wimdeblauwe.examples.spendleaf.expense.ExpenseStatus;
 import com.wimdeblauwe.examples.spendleaf.infrastructure.test.SpendleafDataJpaTest;
@@ -20,6 +22,7 @@ import org.springframework.jdbc.core.simple.JdbcClient;
 
 import java.math.BigDecimal;
 import java.time.LocalDate;
+import java.util.List;
 import java.util.Map;
 import java.util.UUID;
 
@@ -97,7 +100,7 @@ class JpaExpenseRepositoryTest {
         entityManager.flush();
         entityManager.clear();
 
-        Page<Expense> page = repository.findAll(PageRequest.of(0, 2, Sort.by("amount").descending()));
+        Page<Expense> page = repository.findAll(ExpenseFilter.none(), PageRequest.of(0, 2, Sort.by("amount").descending()));
 
         assertThat(page.getTotalElements()).isEqualTo(3);
         assertThat(page.getTotalPages()).isEqualTo(2);
@@ -119,7 +122,7 @@ class JpaExpenseRepositoryTest {
         entityManager.flush();
         entityManager.clear();
 
-        Page<Expense> page = repository.findAll(PageRequest.of(0, 10, Sort.by("project")));
+        Page<Expense> page = repository.findAll(ExpenseFilter.none(), PageRequest.of(0, 10, Sort.by("project")));
 
         assertThat(page.getTotalElements()).isEqualTo(4);
         assertThat(page.getContent())
@@ -131,7 +134,7 @@ class JpaExpenseRepositoryTest {
     void testFindAll_sortedByProjectNameKeepsTheRequestedSort() {
         Sort sort = Sort.by("project").descending();
 
-        Page<Expense> page = repository.findAll(PageRequest.of(0, 10, sort));
+        Page<Expense> page = repository.findAll(ExpenseFilter.none(), PageRequest.of(0, 10, sort));
 
         assertThat(page.getSort()).isEqualTo(sort);
     }
@@ -146,11 +149,124 @@ class JpaExpenseRepositoryTest {
         entityManager.flush();
         entityManager.clear();
 
-        Page<Expense> page = repository.findAll(PageRequest.of(0, 10, Sort.by("project").descending()));
+        Page<Expense> page = repository.findAll(ExpenseFilter.none(), PageRequest.of(0, 10, Sort.by("project").descending()));
 
         assertThat(page.getContent())
                 .extracting(Expense::getDescription)
                 .containsExactly("Lunch", "Hotel", "Train");
+    }
+
+    @Test
+    void testFindAll_noFilterIncludesExpensesWithoutProject() {
+        ProjectId atlas = saveProject("Atlas");
+        saveExpense(expense().description("Train").project(atlas));
+        saveExpense(expense().description("Lunch").project(null));
+
+        assertThat(descriptions(ExpenseFilter.none())).containsExactlyInAnyOrder("Train", "Lunch");
+    }
+
+    @Test
+    void testFindAll_textInDescriptionIgnoringCase() {
+        saveExpense(expense().description("Hotel Ghent, 2 nights"));
+        saveExpense(expense().description("Taxi to the hotel"));
+        saveExpense(expense().description("Lunch"));
+
+        assertThat(descriptions(textFilter("HOTEL"))).containsExactlyInAnyOrder("Hotel Ghent, 2 nights", "Taxi to the hotel");
+    }
+
+    @Test
+    void testFindAll_textInProjectName() {
+        ProjectId atlas = saveProject("Atlas");
+        ProjectId draco = saveProject("Draco");
+        saveExpense(expense().description("Train").project(atlas));
+        saveExpense(expense().description("Hotel").project(draco));
+        saveExpense(expense().description("Lunch").project(null));
+
+        assertThat(descriptions(textFilter("atl"))).containsExactly("Train");
+    }
+
+    @Test
+    void testFindAll_wildcardsInTextOnlyMatchThemselves() {
+        saveExpense(expense().description("50% discount"));
+        saveExpense(expense().description("500 sheets of paper"));
+        saveExpense(expense().description("printer_ink"));
+        saveExpense(expense().description("printer ink"));
+        saveExpense(expense().description("C:\\temp"));
+
+        assertThat(descriptions(textFilter("50%"))).containsExactly("50% discount");
+        assertThat(descriptions(textFilter("r_i"))).containsExactly("printer_ink");
+        assertThat(descriptions(textFilter("%"))).containsExactly("50% discount");
+        assertThat(descriptions(textFilter("\\"))).containsExactly("C:\\temp");
+    }
+
+    @Test
+    void testFindAll_category() {
+        saveExpense(expense().description("Train").category(ExpenseCategory.TRAVEL));
+        saveExpense(expense().description("Lunch").category(ExpenseCategory.MEALS));
+
+        assertThat(descriptions(new ExpenseFilter(null, ExpenseCategory.MEALS, null, null, null)))
+                .containsExactly("Lunch");
+    }
+
+    @Test
+    void testFindAll_status() {
+        saveExpense(expense().description("Train"));
+        Expense lunch = expense().id(repository.nextId()).description("Lunch").build();
+        lunch.setStatus(ExpenseStatus.SUBMITTED);
+        repository.save(lunch);
+
+        assertThat(descriptions(new ExpenseFilter(null, null, ExpenseStatus.SUBMITTED, null, null)))
+                .containsExactly("Lunch");
+    }
+
+    @Test
+    void testFindAll_dateRangeIncludesBothEnds() {
+        saveExpense(expense().description("Before").date(LocalDate.of(2026, 10, 31)));
+        saveExpense(expense().description("First day").date(LocalDate.of(2026, 11, 1)));
+        saveExpense(expense().description("Last day").date(LocalDate.of(2026, 11, 30)));
+        saveExpense(expense().description("After").date(LocalDate.of(2026, 12, 1)));
+
+        assertThat(descriptions(new ExpenseFilter(null, null, null, LocalDate.of(2026, 11, 1), LocalDate.of(2026, 11, 30))))
+                .containsExactlyInAnyOrder("First day", "Last day");
+        assertThat(descriptions(new ExpenseFilter(null, null, null, LocalDate.of(2026, 11, 30), null)))
+                .containsExactlyInAnyOrder("Last day", "After");
+        assertThat(descriptions(new ExpenseFilter(null, null, null, null, LocalDate.of(2026, 11, 1))))
+                .containsExactlyInAnyOrder("Before", "First day");
+    }
+
+    @Test
+    void testFindAll_combinedFilterCountsOnlyMatchingExpenses() {
+        for (int i = 1; i <= 5; i++) {
+            saveExpense(expense().description("Taxi " + i).category(ExpenseCategory.TRAVEL));
+            saveExpense(expense().description("Taxi lunch " + i).category(ExpenseCategory.MEALS));
+        }
+        entityManager.flush();
+        entityManager.clear();
+
+        Page<Expense> page = repository.findAll(new ExpenseFilter("taxi", ExpenseCategory.TRAVEL, null, null, null),
+                                                PageRequest.of(1, 2, Sort.by("description")));
+
+        assertThat(page.getTotalElements()).isEqualTo(5);
+        assertThat(page.getTotalPages()).isEqualTo(3);
+        assertThat(page.getContent())
+                .extracting(Expense::getDescription)
+                .containsExactly("Taxi 3", "Taxi 4");
+    }
+
+    private static ExpenseFilter textFilter(String text) {
+        return new ExpenseFilter(text, null, null, null, null);
+    }
+
+    private void saveExpense(ExpenseMother.Builder builder) {
+        repository.save(builder.id(repository.nextId()).build());
+    }
+
+    private List<String> descriptions(ExpenseFilter filter) {
+        entityManager.flush();
+        entityManager.clear();
+        return repository.findAll(filter, PageRequest.of(0, 50)).getContent().stream()
+                .map(Expense::getDescription)
+                .toList();
     }
 
     private ProjectId saveProject(String name) {

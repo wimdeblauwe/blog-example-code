@@ -1,6 +1,7 @@
 package com.wimdeblauwe.examples.spendleaf.expense.repository;
 
 import com.wimdeblauwe.examples.spendleaf.expense.Expense;
+import com.wimdeblauwe.examples.spendleaf.expense.ExpenseFilter;
 import com.wimdeblauwe.examples.spendleaf.expense.ExpenseId;
 import org.springframework.data.domain.Page;
 import org.springframework.data.domain.Pageable;
@@ -12,7 +13,7 @@ public interface ExpenseRepository {
 
     Expense getById(ExpenseId id);
 
-    Page<Expense> findAll(Pageable pageable);
+    Page<Expense> findAll(ExpenseFilter filter, Pageable pageable);
 
     void deleteAll();
 }
