@@ -130,6 +130,36 @@ class ExpenseControllerTest {
 
         assertThat(page.getElementById("no-expenses")).isNotNull();
         assertThat(page.getElementById("expenses-table")).isNull();
+        assertThat(page.getElementById("expenses-search")).isNull();
+    }
+
+    @Test
+    void testIndex_noMatchingExpenses() throws Exception {
+        saveExpense("Taxi", LocalDate.of(2026, 11, 1), "10.00");
+
+        HtmlPage page = webClient.getPage("/expenses?q=hotel");
+
+        assertThat(page.getElementById("no-expenses")).isNull();
+        assertThat(page.getElementById("expenses-search")).isNotNull();
+        assertThat(page.getElementById("expenses-table")).isNotNull();
+        assertThat(page.getElementById("no-matching-expenses").asNormalizedText())
+                .contains("No expenses found")
+                .contains("Clear filters");
+        assertThat(page.getHtmlElementById("expenses-results").asXml()).doesNotContain("pagination");
+    }
+
+    @Test
+    void testIndex_noMatchingExpensesAsFragment() throws Exception {
+        saveExpense("Taxi", LocalDate.of(2026, 11, 1), "10.00");
+
+        String html = mockMvc.perform(get("/expenses?q=hotel")
+                                              .header("HX-Request", "true")
+                                              .header("HX-Target", "div#expenses-results"))
+                .andExpect(view().name("expenses/index :: results"))
+                .andReturn().getResponse().getContentAsString();
+
+        assertThat(html).contains("id=\"no-matching-expenses\"")
+                .doesNotContain("id=\"no-expenses\"");
     }
 
     @Test

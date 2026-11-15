@@ -14,7 +14,8 @@
     <!--/*@thymesVar id="page" type="org.springframework.data.domain.Page<com.wimdeblauwe.examples.spendleaf.expense.Expense>"*/-->
     <!--/*@thymesVar id="projects" type="com.wimdeblauwe.examples.spendleaf.infrastructure.web.IdAndNameCollection"*/-->
     <!--/*@thymesVar id="search" type="com.wimdeblauwe.examples.spendleaf.expense.web.ExpenseSearchFormData"*/-->
-    <div class="mb-4 flex flex-wrap items-center gap-3">
+    <div class="mb-4 flex flex-wrap items-center gap-3"
+         th:unless="${page.totalElements == 0 and search.isEmpty()}">
         <form id="expenses-search" role="search" method="get" th:action="@{/expenses}"
               hx:get="@{/expenses}" hx-trigger="input changed delay:300ms, search, submit" hx-sync="this:replace"
               hx-target="#expenses-results" hx-select="#expenses-results" hx-swap="outerHTML show:none"
@@ -46,9 +47,10 @@
         <sl:button as="a" th:href="@{/expenses/create}" class="ms-auto">New expense</sl:button>
     </div>
 
-    <div id="expenses-results" th:fragment="results">
+    <div id="expenses-results" th:fragment="results"
+         th:with="noExpensesYet=${page.totalElements == 0 and search.isEmpty()}">
         <sl:query-params except="q,category,status,from,to" form="expenses-search"/>
-        <sl:card id="no-expenses" th:if="${page.totalElements == 0}">
+        <sl:card id="no-expenses" th:if="${noExpensesYet}">
             <sl:card-content>
                 <sl:empty>
                     <sl:empty-header>
@@ -63,7 +65,7 @@
             </sl:card-content>
         </sl:card>
 
-        <th:block th:unless="${page.totalElements == 0}">
+        <th:block th:unless="${noExpensesYet}">
             <sl:table id="expenses-table" th:page="${page}">
                 <thead hx-target:inherited="#expenses-results" hx-select:inherited="#expenses-results"
                        hx-swap:inherited="outerHTML show:none"
@@ -92,10 +94,22 @@
                         <sl:badge th:variant="${statusVariants[expense.status.name()]}">[[#{|ExpenseStatus.${expense.status}|}]]</sl:badge>
                     </td>
                 </tr>
+                <sl:table-empty colspan="6" th:if="${page.empty}">
+                    <sl:empty id="no-matching-expenses">
+                        <sl:empty-header>
+                            <sl:empty-media variant="icon"><sl:icon name="search-x"/></sl:empty-media>
+                            <sl:empty-title level="2">No expenses found</sl:empty-title>
+                            <sl:empty-description>No expenses match your search and filters.</sl:empty-description>
+                        </sl:empty-header>
+                        <sl:empty-content>
+                            <sl:button as="a" variant="outline" th:href="@{/expenses}">Clear filters</sl:button>
+                        </sl:empty-content>
+                    </sl:empty>
+                </sl:table-empty>
                 </tbody>
             </sl:table>
 
-            <div class="mt-4 flex flex-wrap items-center justify-between gap-4"
+            <div class="mt-4 flex flex-wrap items-center justify-between gap-4" th:unless="${page.empty}"
                  hx-target:inherited="#expenses-results" hx-select:inherited="#expenses-results"
                  hx-swap:inherited="outerHTML show:none"
                  hx-indicator:inherited="#expenses-results">
