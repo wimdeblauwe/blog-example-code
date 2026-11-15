@@ -12,6 +12,7 @@ import com.wimdeblauwe.examples.spendleaf.infrastructure.web.EditMode;
 import com.wimdeblauwe.examples.spendleaf.infrastructure.web.IdAndName;
 import com.wimdeblauwe.examples.spendleaf.infrastructure.web.IdAndNameCollection;
 import com.wimdeblauwe.examples.spendleaf.project.usecase.GetProjects;
+import io.github.wimdeblauwe.htmx.spring.boot.mvc.HtmxRequest;
 import io.github.wimdeblauwe.shadleaf.toast.Toast;
 import jakarta.validation.Valid;
 import org.springframework.beans.propertyeditors.StringTrimmerEditor;
@@ -86,6 +87,7 @@ class ExpenseController {
     @GetMapping
     public String index(@ModelAttribute("search") ExpenseSearchFormData search,
                         @SortDefault(sort = "date", direction = Sort.Direction.DESC) Pageable pageable,
+                        HtmxRequest htmxRequest,
                         Model model) {
         if (!isSortable(pageable.getSort())) {
             return "redirect:" + ServletUriComponentsBuilder.fromCurrentRequest()
@@ -95,7 +97,7 @@ class ExpenseController {
                     .toUriString();
         }
         model.addAttribute("page", getExpenses.execute(search.toFilter(), withStableOrder(pageable)));
-        return "expenses/index";
+        return wantsResults(htmxRequest) ? "expenses/index :: results" : "expenses/index";
     }
 
     @GetMapping("/create")
@@ -144,6 +146,14 @@ class ExpenseController {
         redirectAttributes.addFlashAttribute("toasts", List.of(
                 Toast.success("Expense updated").withDescription(expense.getDescription())));
         return "redirect:/expenses";
+    }
+
+    /**
+     * The search form and the sort and page links of the table target the results. Every other request wants the
+     * whole page: a normal request, a boosted link (the body is its target) and going back or forward in the history.
+     */
+    private static boolean wantsResults(HtmxRequest htmxRequest) {
+        return htmxRequest.isHtmxRequest() && "div#expenses-results".equals(htmxRequest.getTarget());
     }
 
     private static boolean isSortable(Sort sort) {
