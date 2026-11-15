@@ -3,6 +3,7 @@ package com.wimdeblauwe.examples.spendleaf.expense.web;
 import com.wimdeblauwe.examples.spendleaf.expense.Expense;
 import com.wimdeblauwe.examples.spendleaf.expense.ExpenseCategory;
 import com.wimdeblauwe.examples.spendleaf.expense.ExpenseId;
+import com.wimdeblauwe.examples.spendleaf.expense.ExpenseStatus;
 import com.wimdeblauwe.examples.spendleaf.expense.usecase.CreateExpense;
 import com.wimdeblauwe.examples.spendleaf.expense.usecase.EditExpense;
 import com.wimdeblauwe.examples.spendleaf.expense.usecase.GetExpense;
@@ -75,6 +76,11 @@ class ExpenseController {
     @ModelAttribute("categories")
     public List<ExpenseCategory> categories() {
         return List.of(ExpenseCategory.values());
+    }
+
+    @ModelAttribute("statuses")
+    public List<ExpenseStatus> statuses() {
+        return List.of(ExpenseStatus.values());
     }
 
     @GetMapping
