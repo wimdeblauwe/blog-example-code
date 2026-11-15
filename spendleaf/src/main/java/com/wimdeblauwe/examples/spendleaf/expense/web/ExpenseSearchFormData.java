@@ -20,4 +20,11 @@ public record ExpenseSearchFormData(@Nullable String q,
     public ExpenseFilter toFilter() {
         return new ExpenseFilter(q, category, status, from, to);
     }
+
+    /**
+     * Whether the user did not search or filter, so an empty page means there are no expenses at all.
+     */
+    public boolean isEmpty() {
+        return toFilter().isEmpty();
+    }
 }
