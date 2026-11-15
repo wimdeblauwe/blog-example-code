@@ -1,6 +1,6 @@
 <!DOCTYPE html>
 <html lang="en" xmlns:th="http://www.thymeleaf.org" xmlns:sl="https://shadleaf.dev/sl"
-      th:fragment="layout(pageTitle, breadcrumb, content)">
+      th:fragment="layout(pageTitle, breadcrumb, actions, content)">
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1">
@@ -83,7 +83,10 @@
             </sl:slot>
         </sl:site-header>
         <div class="px-4 pb-4">
-            <h1 class="mb-4 text-2xl font-semibold" th:text="${pageTitle}"></h1>
+            <div class="mb-4 flex flex-wrap items-center justify-between gap-4">
+                <h1 class="text-2xl font-semibold" th:text="${pageTitle}"></h1>
+                <th:block th:replace="${actions}"></th:block>
+            </div>
             <div th:replace="${content}"></div>
         </div>
     </sl:sidebar-inset>

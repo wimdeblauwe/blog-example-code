@@ -1,5 +1,5 @@
 <html xmlns:th="http://www.thymeleaf.org" xmlns:sl="https://shadleaf.dev/sl"
-      th:replace="~{layout/main :: layout(${editMode.name() == 'UPDATE'} ? 'Edit expense' : 'New expense', ~{::breadcrumb}, ~{::#page-content})}">
+      th:replace="~{layout/main :: layout(${editMode.name() == 'UPDATE'} ? 'Edit expense' : 'New expense', ~{::breadcrumb}, ~{}, ~{::#page-content})}">
 <body>
 <th:block th:ref="breadcrumb">
     <sl:breadcrumb-item>
