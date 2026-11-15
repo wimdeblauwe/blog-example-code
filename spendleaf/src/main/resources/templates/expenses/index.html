@@ -1,5 +1,5 @@
 <html xmlns:th="http://www.thymeleaf.org" xmlns:sl="https://shadleaf.dev/sl"
-      th:replace="~{layout/main :: layout('My expenses', ~{::breadcrumb}, ~{::#page-content})}">
+      th:replace="~{layout/main :: layout('My expenses', ~{::breadcrumb}, ~{::actions}, ~{::#page-content})}">
 <body>
 <th:block th:ref="breadcrumb">
     <sl:breadcrumb-item>
@@ -10,42 +10,43 @@
         <sl:breadcrumb-page>My expenses</sl:breadcrumb-page>
     </sl:breadcrumb-item>
 </th:block>
+<th:block th:ref="actions">
+    <sl:button as="a" th:href="@{/expenses/create}"
+               th:unless="${page.totalElements == 0 and search.isEmpty()}">New expense</sl:button>
+</th:block>
 <div id="page-content">
     <!--/*@thymesVar id="page" type="org.springframework.data.domain.Page<com.wimdeblauwe.examples.spendleaf.expense.Expense>"*/-->
     <!--/*@thymesVar id="projects" type="com.wimdeblauwe.examples.spendleaf.infrastructure.web.IdAndNameCollection"*/-->
     <!--/*@thymesVar id="search" type="com.wimdeblauwe.examples.spendleaf.expense.web.ExpenseSearchFormData"*/-->
-    <div class="mb-4 flex flex-wrap items-center gap-3"
-         th:unless="${page.totalElements == 0 and search.isEmpty()}">
-        <form id="expenses-search" role="search" method="get" th:action="@{/expenses}"
-              hx:get="@{/expenses}" hx-trigger="input changed delay:300ms, search, submit" hx-sync="this:replace"
-              hx-target="#expenses-results" hx-select="#expenses-results" hx-swap="outerHTML show:none"
-              hx-push-url="true" hx-indicator="#expenses-search, #expenses-results"
-              class="flex flex-wrap items-center gap-3">
-            <sl:input-group class="w-64">
-                <sl:input-group-input type="search" id="expenses-q" name="q" th:value="${search.q()}"
-                                      placeholder="Search expenses…" aria-label="Search expenses" autocomplete="off"/>
-                <sl:input-group-addon><sl:icon name="search"/></sl:input-group-addon>
-                <sl:input-group-addon align="inline-end">
-                    <sl:spinner class="htmx-indicator" aria-label="Searching expenses"/>
-                </sl:input-group-addon>
-            </sl:input-group>
-            <sl:select id="expenses-category" name="category" aria-label="Category" class="w-44">
-                <sl:select-item value="">All categories</sl:select-item>
-                <sl:select-item th:each="category : ${categories}" th:value="${category}"
-                                th:selected="${category == search.category()}">[[#{|ExpenseCategory.${category}|}]]</sl:select-item>
-            </sl:select>
-            <sl:select id="expenses-status" name="status" aria-label="Status" class="w-44">
-                <sl:select-item value="">All statuses</sl:select-item>
-                <sl:select-item th:each="status : ${statuses}" th:value="${status}"
-                                th:selected="${status == search.status()}">[[#{|ExpenseStatus.${status}|}]]</sl:select-item>
-            </sl:select>
-            <sl:date-picker aria-label="Date range" format="medium" number-of-months="2" placeholder="Any date">
-                <sl:input type="date" id="expenses-from" name="from" th:value="${search.from()}" aria-label="From"/>
-                <sl:input type="date" id="expenses-to" name="to" th:value="${search.to()}" aria-label="To"/>
-            </sl:date-picker>
-        </form>
-        <sl:button as="a" th:href="@{/expenses/create}" class="ms-auto">New expense</sl:button>
-    </div>
+    <form id="expenses-search" role="search" method="get" th:action="@{/expenses}"
+          hx:get="@{/expenses}" hx-trigger="input changed delay:300ms, search, submit" hx-sync="this:replace"
+          hx-target="#expenses-results" hx-select="#expenses-results" hx-swap="outerHTML show:none"
+          hx-push-url="true" hx-indicator="#expenses-search, #expenses-results"
+          th:unless="${page.totalElements == 0 and search.isEmpty()}"
+          class="mb-4 flex flex-wrap items-center gap-3">
+        <sl:input-group class="w-56">
+            <sl:input-group-input type="search" id="expenses-q" name="q" th:value="${search.q()}"
+                                  placeholder="Search expenses…" aria-label="Search expenses" autocomplete="off"/>
+            <sl:input-group-addon><sl:icon name="search"/></sl:input-group-addon>
+            <sl:input-group-addon align="inline-end">
+                <sl:spinner class="htmx-indicator" aria-label="Searching expenses"/>
+            </sl:input-group-addon>
+        </sl:input-group>
+        <sl:select id="expenses-category" name="category" aria-label="Category" class="w-40">
+            <sl:select-item value="">All categories</sl:select-item>
+            <sl:select-item th:each="category : ${categories}" th:value="${category}"
+                            th:selected="${category == search.category()}">[[#{|ExpenseCategory.${category}|}]]</sl:select-item>
+        </sl:select>
+        <sl:select id="expenses-status" name="status" aria-label="Status" class="w-40">
+            <sl:select-item value="">All statuses</sl:select-item>
+            <sl:select-item th:each="status : ${statuses}" th:value="${status}"
+                            th:selected="${status == search.status()}">[[#{|ExpenseStatus.${status}|}]]</sl:select-item>
+        </sl:select>
+        <sl:date-picker aria-label="Date range" format="medium" number-of-months="2" placeholder="Any date">
+            <sl:input type="date" id="expenses-from" name="from" th:value="${search.from()}" aria-label="From"/>
+            <sl:input type="date" id="expenses-to" name="to" th:value="${search.to()}" aria-label="To"/>
+        </sl:date-picker>
+    </form>
 
     <div id="expenses-results" th:fragment="results"
          th:with="noExpensesYet=${page.totalElements == 0 and search.isEmpty()}">
