@@ -13,7 +13,8 @@ export default defineConfig({
         manifest: true,
         rollupOptions: {
             input: [
-                '/static/css/application.css'
+                '/static/css/application.css',
+                '/static/js/application.js'
             ]
         },
         outDir: path.join(import.meta.dirname, `./target/classes/static`),
