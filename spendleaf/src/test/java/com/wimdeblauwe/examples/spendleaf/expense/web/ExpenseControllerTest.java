@@ -37,11 +37,13 @@ import java.util.UUID;
 
 import static com.wimdeblauwe.examples.spendleaf.expense.ExpenseMother.expense;
 import static org.assertj.core.api.Assertions.assertThat;
+import static org.hamcrest.Matchers.containsString;
 import static org.hamcrest.Matchers.equalTo;
 import static org.hamcrest.Matchers.hasProperty;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.get;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.post;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.flash;
+import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.header;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.model;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.redirectedUrl;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.status;
@@ -215,6 +217,46 @@ class ExpenseControllerTest {
         mockMvc.perform(get("/expenses?q=hotel&sort=password"))
                 .andExpect(status().is3xxRedirection())
                 .andExpect(redirectedUrl("http://localhost/expenses?q=hotel"));
+    }
+
+    @Test
+    void testIndex_htmxRequestForTheResultsGetsOnlyTheResults() throws Exception {
+        saveExpense("Hotel", LocalDate.of(2026, 11, 10), "100.00");
+
+        String html = mockMvc.perform(get("/expenses?q=hotel")
+                                              .header("HX-Request", "true")
+                                              .header("HX-Source", "form#expenses-search")
+                                              .header("HX-Target", "div#expenses-results"))
+                .andExpect(status().isOk())
+                .andExpect(view().name("expenses/index :: results"))
+                .andExpect(header().string("Vary", containsString("HX-Request")))
+                .andReturn().getResponse().getContentAsString();
+
+        assertThat(html).startsWith("<div id=\"expenses-results\">")
+                .contains("Hotel")
+                .doesNotContain("<html")
+                .doesNotContain("id=\"expenses-search\"");
+    }
+
+    @Test
+    void testIndex_boostedLinkInTheSidebarGetsTheWholePage() throws Exception {
+        mockMvc.perform(get("/expenses")
+                                .header("HX-Request", "true")
+                                .header("HX-Boosted", "true")
+                                .header("HX-Source", "a")
+                                .header("HX-Target", "body"))
+                .andExpect(status().isOk())
+                .andExpect(view().name("expenses/index"));
+    }
+
+    @Test
+    void testIndex_historyRestoreGetsTheWholePage() throws Exception {
+        mockMvc.perform(get("/expenses?q=hotel")
+                                .header("HX-Request", "true")
+                                .header("HX-History-Restore-Request", "true")
+                                .header("HX-Target", "body"))
+                .andExpect(status().isOk())
+                .andExpect(view().name("expenses/index"));
     }
 
     @Test
