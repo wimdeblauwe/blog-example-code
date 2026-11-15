@@ -18,12 +18,15 @@
         <form id="expenses-search" role="search" method="get" th:action="@{/expenses}"
               hx:get="@{/expenses}" hx-trigger="input changed delay:300ms, search, submit" hx-sync="this:replace"
               hx-target="#expenses-results" hx-select="#expenses-results" hx-swap="outerHTML show:none"
-              hx-push-url="true"
+              hx-push-url="true" hx-indicator="#expenses-search, #expenses-results"
               class="flex flex-wrap items-center gap-3">
             <sl:input-group class="w-64">
                 <sl:input-group-input type="search" id="expenses-q" name="q" th:value="${search.q()}"
                                       placeholder="Search expenses…" aria-label="Search expenses" autocomplete="off"/>
                 <sl:input-group-addon><sl:icon name="search"/></sl:input-group-addon>
+                <sl:input-group-addon align="inline-end">
+                    <sl:spinner class="htmx-indicator" aria-label="Searching expenses"/>
+                </sl:input-group-addon>
             </sl:input-group>
             <sl:select id="expenses-category" name="category" aria-label="Category" class="w-44">
                 <sl:select-item value="">All categories</sl:select-item>
@@ -63,7 +66,8 @@
         <th:block th:unless="${page.totalElements == 0}">
             <sl:table id="expenses-table" th:page="${page}">
                 <thead hx-target:inherited="#expenses-results" hx-select:inherited="#expenses-results"
-                       hx-swap:inherited="outerHTML show:none">
+                       hx-swap:inherited="outerHTML show:none"
+                       hx-indicator:inherited="#expenses-results">
                 <tr>
                     <sl:table-head sort="description">Description</sl:table-head>
                     <sl:table-head sort="date">Date</sl:table-head>
@@ -93,7 +97,8 @@
 
             <div class="mt-4 flex flex-wrap items-center justify-between gap-4"
                  hx-target:inherited="#expenses-results" hx-select:inherited="#expenses-results"
-                 hx-swap:inherited="outerHTML show:none">
+                 hx-swap:inherited="outerHTML show:none"
+                 hx-indicator:inherited="#expenses-results">
                 <sl:pagination-summary th:page="${page}"/>
                 <div class="flex flex-wrap items-center gap-6">
                     <sl:pagination-size th:page="${page}"/>
