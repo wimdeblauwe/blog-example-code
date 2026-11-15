@@ -18,6 +18,7 @@ import com.wimdeblauwe.examples.spendleaf.project.repository.ProjectRepository;
 import com.wimdeblauwe.examples.spendleaf.project.usecase.GetProjects;
 import io.github.wimdeblauwe.shadleaf.toast.Toast;
 import org.htmlunit.WebClient;
+import org.htmlunit.html.HtmlElement;
 import org.htmlunit.html.HtmlPage;
 import org.htmlunit.html.HtmlTable;
 import org.htmlunit.html.HtmlTableRow;
@@ -165,6 +166,33 @@ class ExpenseControllerTest {
         HtmlPage page = webClient.getPage("/expenses?q=+hotel+&category=TRAVEL&from=2026-11-01&to=2026-11-30");
 
         assertThat(descriptions(page)).containsExactly("Hotel Ghent");
+    }
+
+    @Test
+    void testIndex_searchFormShowsTheCurrentFilter() throws Exception {
+        saveExpense("Hotel", LocalDate.of(2026, 11, 10), "100.00");
+
+        HtmlPage page = webClient.getPage("/expenses?q=hotel&category=TRAVEL&status=DRAFT&from=2026-11-01&to=2026-11-30");
+
+        assertThat(page.getElementById("expenses-q").getAttribute("value")).isEqualTo("hotel");
+        assertThat(page.getElementById("expenses-category").asXml()).contains("value=\"TRAVEL\" selected=\"selected\"");
+        assertThat(page.getElementById("expenses-status").asXml()).contains("value=\"DRAFT\" selected=\"selected\"");
+        assertThat(page.getElementById("expenses-from").getAttribute("value")).isEqualTo("2026-11-01");
+        assertThat(page.getElementById("expenses-to").getAttribute("value")).isEqualTo("2026-11-30");
+    }
+
+    @Test
+    void testIndex_searchFormKeepsSortAndSizeButNotPage() throws Exception {
+        saveExpense("Hotel", LocalDate.of(2026, 11, 10), "100.00");
+
+        HtmlPage page = webClient.getPage("/expenses?q=hotel&sort=amount,desc&size=20&page=1");
+
+        List<String> hidden = page.getElementById("expenses-results")
+                .querySelectorAll("input[type=hidden][form=expenses-search]").stream()
+                .map(node -> ((HtmlElement) node).getAttribute("name") + "="
+                             + ((HtmlElement) node).getAttribute("value"))
+                .toList();
+        assertThat(hidden).containsExactly("sort=amount,desc", "size=20");
     }
 
     @Test
