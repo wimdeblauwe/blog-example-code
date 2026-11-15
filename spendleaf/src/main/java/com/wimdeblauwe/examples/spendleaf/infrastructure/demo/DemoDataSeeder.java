@@ -3,6 +3,7 @@ package com.wimdeblauwe.examples.spendleaf.infrastructure.demo;
 import com.wimdeblauwe.examples.spendleaf.expense.Amount;
 import com.wimdeblauwe.examples.spendleaf.expense.Expense;
 import com.wimdeblauwe.examples.spendleaf.expense.ExpenseCategory;
+import com.wimdeblauwe.examples.spendleaf.expense.ExpenseFilter;
 import com.wimdeblauwe.examples.spendleaf.expense.ExpenseStatus;
 import com.wimdeblauwe.examples.spendleaf.expense.repository.ExpenseRepository;
 import com.wimdeblauwe.examples.spendleaf.project.Project;
@@ -44,7 +45,7 @@ class DemoDataSeeder implements ApplicationRunner {
 
     @Override
     public void run(ApplicationArguments args) {
-        if (!repository.findAll(PageRequest.of(0, 1)).isEmpty()) {
+        if (!repository.findAll(ExpenseFilter.none(), PageRequest.of(0, 1)).isEmpty()) {
             return;
         }
 

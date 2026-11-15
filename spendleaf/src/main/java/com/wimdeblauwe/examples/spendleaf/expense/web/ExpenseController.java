@@ -78,7 +78,8 @@ class ExpenseController {
     }
 
     @GetMapping
-    public String index(@SortDefault(sort = "date", direction = Sort.Direction.DESC) Pageable pageable,
+    public String index(@ModelAttribute("search") ExpenseSearchFormData search,
+                        @SortDefault(sort = "date", direction = Sort.Direction.DESC) Pageable pageable,
                         Model model) {
         if (!isSortable(pageable.getSort())) {
             return "redirect:" + ServletUriComponentsBuilder.fromCurrentRequest()
@@ -87,7 +88,7 @@ class ExpenseController {
                     .build()
                     .toUriString();
         }
-        model.addAttribute("page", getExpenses.execute(withStableOrder(pageable)));
+        model.addAttribute("page", getExpenses.execute(search.toFilter(), withStableOrder(pageable)));
         return "expenses/index";
     }
 

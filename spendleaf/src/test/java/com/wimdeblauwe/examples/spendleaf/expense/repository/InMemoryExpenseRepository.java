@@ -1,6 +1,7 @@
 package com.wimdeblauwe.examples.spendleaf.expense.repository;
 
 import com.wimdeblauwe.examples.spendleaf.expense.Expense;
+import com.wimdeblauwe.examples.spendleaf.expense.ExpenseFilter;
 import com.wimdeblauwe.examples.spendleaf.expense.ExpenseId;
 import com.wimdeblauwe.examples.spendleaf.expense.ExpenseNotFoundException;
 import com.wimdeblauwe.examples.spendleaf.project.Project;
@@ -15,6 +16,7 @@ import org.springframework.data.domain.Sort;
 import java.util.Comparator;
 import java.util.LinkedHashMap;
 import java.util.List;
+import java.util.Locale;
 import java.util.Map;
 import java.util.UUID;
 
@@ -25,7 +27,8 @@ import static java.util.Comparator.nullsLast;
 /**
  * In-memory implementation for use case tests.
  * Without a sort, it pages in insertion order.
- * Sorting on the project sorts on the project's name, as the JPA implementation does.
+ * Sorting on the project sorts on the project's name, and the text of a filter is also found in the project's name,
+ * as the JPA implementation does.
  */
 public class InMemoryExpenseRepository implements ExpenseRepository {
     private final ProjectRepository projectRepository;
@@ -67,18 +70,34 @@ public class InMemoryExpenseRepository implements ExpenseRepository {
     }
 
     @Override
-    public Page<Expense> findAll(Pageable pageable) {
-        List<Expense> content = values.values().stream()
+    public Page<Expense> findAll(ExpenseFilter filter, Pageable pageable) {
+        List<Expense> matching = values.values().stream()
+                .filter(expense -> matches(filter, expense))
                 .sorted(comparator(pageable.getSort()))
+                .toList();
+        List<Expense> content = matching.stream()
                 .skip(pageable.getOffset())
                 .limit(pageable.getPageSize())
                 .toList();
-        return new PageImpl<>(content, pageable, values.size());
+        return new PageImpl<>(content, pageable, matching.size());
     }
 
     @Override
     public void deleteAll() {
         values.clear();
+    }
+
+    private boolean matches(ExpenseFilter filter, Expense expense) {
+        return (filter.text() == null || contains(expense.getDescription(), filter.text())
+                || contains(projectName(expense), filter.text()))
+               && (filter.category() == null || expense.getCategory() == filter.category())
+               && (filter.status() == null || expense.getStatus() == filter.status())
+               && (filter.from() == null || !expense.getDate().isBefore(filter.from()))
+               && (filter.to() == null || !expense.getDate().isAfter(filter.to()));
+    }
+
+    private static boolean contains(@Nullable String value, String text) {
+        return value != null && value.toLowerCase(Locale.ROOT).contains(text.toLowerCase(Locale.ROOT));
     }
 
     private @Nullable String projectName(Expense expense) {
