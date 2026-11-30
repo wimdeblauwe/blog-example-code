@@ -1,0 +1,102 @@
+<!DOCTYPE html>
+<html lang="en" xmlns:th="http://www.thymeleaf.org" xmlns:sl="https://shadleaf.dev/sl"
+      th:fragment="layout(pageTitle, breadcrumb, content)">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1">
+    <title th:text="|${pageTitle} - #{app.name}|">HelpDesk</title>
+    <th:block th:replace="~{sl/layout :: theme-script}"></th:block>
+    <th:block th:replace="~{sl/layout :: assets}"></th:block>
+    <link rel="stylesheet" th:href="@{/css/application.css}">
+    <!--/* The theme of the active Spring profile, after the application's own stylesheet. */-->
+    <link th:if="${theme}" rel="stylesheet" th:href="@{/css/themes/{theme}.css(theme=${theme})}">
+</head>
+<body>
+<sl:skip-link/>
+<sl:sidebar-provider>
+    <sl:sidebar variant="inset" collapsible="icon">
+        <sl:sidebar-header>
+            <sl:sidebar-menu>
+                <sl:sidebar-menu-item>
+                    <sl:sidebar-menu-button th:href="@{/home}" size="lg" th:tooltip="#{app.name}">
+                        <sl:slot name="icon-start"><span class="app-logo"><sl:icon name="life-buoy"/></span></sl:slot>
+                        <strong th:text="#{app.name}">HelpDesk</strong>
+                        <small>Support desk</small>
+                    </sl:sidebar-menu-button>
+                </sl:sidebar-menu-item>
+            </sl:sidebar-menu>
+        </sl:sidebar-header>
+        <sl:sidebar-content>
+            <sl:sidebar-group id="nav-main">
+                <sl:sidebar-group-label>Platform</sl:sidebar-group-label>
+                <sl:sidebar-menu>
+                    <sl:sidebar-menu-item>
+                        <sl:sidebar-menu-button th:href="@{/home}" th:active="${#slNav.current('/home')}" tooltip="Home">
+                            <sl:slot name="icon-start"><sl:icon name="house"/></sl:slot>
+                            Home
+                        </sl:sidebar-menu-button>
+                    </sl:sidebar-menu-item>
+                    <sl:sidebar-menu-item>
+                        <sl:sidebar-menu-button th:href="@{/tickets}" th:active="${#slNav.current('/tickets')}" tooltip="All Tickets">
+                            <sl:slot name="icon-start"><sl:icon name="ticket"/></sl:slot>
+                            All Tickets
+                        </sl:sidebar-menu-button>
+                    </sl:sidebar-menu-item>
+                    <sl:sidebar-menu-item>
+                        <sl:sidebar-menu-button th:href="@{/tickets/new}" th:active="${#slNav.current('/tickets/new')}" tooltip="New Ticket">
+                            <sl:slot name="icon-start"><sl:icon name="circle-plus"/></sl:slot>
+                            New Ticket
+                        </sl:sidebar-menu-button>
+                    </sl:sidebar-menu-item>
+                </sl:sidebar-menu>
+            </sl:sidebar-group>
+            <sl:sidebar-group id="nav-admin">
+                <sl:sidebar-group-label>Administration</sl:sidebar-group-label>
+                <sl:sidebar-menu>
+                    <sl:sidebar-menu-item>
+                        <sl:sidebar-menu-button th:href="@{/admin/analytics}" th:active="${#slNav.current('/admin/analytics')}" tooltip="Analytics">
+                            <sl:slot name="icon-start"><sl:icon name="chart-column"/></sl:slot>
+                            Analytics
+                        </sl:sidebar-menu-button>
+                    </sl:sidebar-menu-item>
+                </sl:sidebar-menu>
+            </sl:sidebar-group>
+        </sl:sidebar-content>
+        <sl:sidebar-footer>
+            <!--/* HelpDesk has <sl:user-menu/> here, which needs Spring Security. This example has no login. */-->
+            <sl:sidebar-menu>
+                <sl:sidebar-menu-item>
+                    <sl:sidebar-menu-button size="lg" tooltip="Administrator">
+                        <sl:slot name="icon-start">
+                            <sl:avatar class="user-avatar"><sl:avatar-fallback>A</sl:avatar-fallback></sl:avatar>
+                        </sl:slot>
+                        <strong>Administrator</strong>
+                        <small>admin@example.com</small>
+                    </sl:sidebar-menu-button>
+                </sl:sidebar-menu-item>
+            </sl:sidebar-menu>
+        </sl:sidebar-footer>
+    </sl:sidebar>
+    <sl:sidebar-inset>
+        <sl:site-header>
+            <sl:sidebar-trigger/>
+            <sl:separator orientation="vertical"/>
+            <sl:breadcrumb>
+                <sl:breadcrumb-list>
+                    <th:block th:replace="${breadcrumb}"></th:block>
+                </sl:breadcrumb-list>
+            </sl:breadcrumb>
+            <sl:slot name="end"><sl:theme-toggle/></sl:slot>
+        </sl:site-header>
+        <div class="page">
+            <h1 th:text="${pageTitle}"></h1>
+            <div th:replace="${content}"></div>
+        </div>
+    </sl:sidebar-inset>
+</sl:sidebar-provider>
+<sl:toaster rich-colors>
+    <sl:toast th:each="toast : ${toasts}" th:title="${toast.title}" th:description="${toast.description}"
+              th:variant="${toast.variant}" th:duration="${toast.duration}"/>
+</sl:toaster>
+</body>
+</html>

@@ -1,0 +1,106 @@
+<html xmlns:th="http://www.thymeleaf.org" xmlns:sl="https://shadleaf.dev/sl"
+      th:replace="~{layout/main :: layout(|Ticket #${ticket.id}|, ~{::breadcrumb}, ~{::#page-content})}">
+<body>
+<th:block th:ref="breadcrumb">
+    <sl:breadcrumb-item><sl:breadcrumb-link th:href="@{/home}">Home</sl:breadcrumb-link></sl:breadcrumb-item>
+    <sl:breadcrumb-separator/>
+    <sl:breadcrumb-item><sl:breadcrumb-link th:href="@{/tickets}">All Tickets</sl:breadcrumb-link></sl:breadcrumb-item>
+    <sl:breadcrumb-separator/>
+    <sl:breadcrumb-item><sl:breadcrumb-page th:text="|Ticket #${ticket.id}|">Ticket #100</sl:breadcrumb-page></sl:breadcrumb-item>
+</th:block>
+<div id="page-content" class="stack ticket-details">
+    <sl:card>
+        <sl:card-header border>
+            <sl:card-title level="1" th:text="${ticket.title}">Kitchen sink leaking</sl:card-title>
+            <sl:card-description>
+                <span th:text="|#${ticket.id}|">#100</span> · <span th:text="${ticket.categoryName}">Plumbing</span>
+            </sl:card-description>
+            <sl:card-action class="ticket-badges">
+                <sl:badge variant="outline" th:data-status="${ticket.status}" th:text="${ticket.status.label}">Open</sl:badge>
+                <sl:badge th:variant="${ticket.priority.name() == 'CRITICAL' ? 'destructive' : (ticket.priority.name() == 'HIGH' ? 'default' : 'outline')}"
+                          th:text="|${ticket.priority.label} priority|">High priority</sl:badge>
+            </sl:card-action>
+        </sl:card-header>
+        <sl:card-content class="stack">
+            <section aria-labelledby="description-heading">
+                <h2 id="description-heading" class="section-heading">Description</h2>
+                <p class="ticket-description" th:text="${ticket.description}">Water is leaking under the kitchen sink.</p>
+            </section>
+            <dl class="ticket-meta">
+                <div><dt>Status</dt><dd th:text="${ticket.status.label}">Open</dd></div>
+                <div><dt>Priority</dt><dd th:text="${ticket.priority.label}">High</dd></div>
+                <div><dt>Category</dt><dd th:text="${ticket.categoryName}">Plumbing</dd></div>
+                <div><dt>Raised by</dt><dd th:text="${ticket.creatorName}">Priya Nair</dd></div>
+                <div><dt>Assigned to</dt>
+                    <dd th:if="${ticket.assigneeName != null}" th:text="${ticket.assigneeName}">Ravi Kumar</dd>
+                    <dd th:unless="${ticket.assigneeName != null}" class="muted">Not yet assigned</dd>
+                </div>
+                <div><dt>Created</dt><dd th:text="${#temporals.format(ticket.createdAt, 'dd MMM yyyy, HH:mm')}">26 Nov 2026, 10:00</dd></div>
+                <div><dt>Last updated</dt><dd th:text="${#temporals.format(ticket.lastUpdatedAt, 'dd MMM yyyy, HH:mm')}">26 Nov 2026, 10:00</dd></div>
+                <div th:if="${ticket.resolvedAt != null}"><dt>Resolved</dt><dd th:text="${#temporals.format(ticket.resolvedAt, 'dd MMM yyyy, HH:mm')}">26 Nov 2026, 12:00</dd></div>
+                <div th:if="${ticket.closedAt != null}"><dt>Closed</dt><dd th:text="${#temporals.format(ticket.closedAt, 'dd MMM yyyy, HH:mm')}">27 Nov 2026, 09:00</dd></div>
+            </dl>
+        </sl:card-content>
+        <sl:card-footer th:unless="${ticket.status.nextStatuses().empty}" class="status-actions">
+            <form th:each="next, it : ${ticket.status.nextStatuses()}" method="post"
+                  th:action="@{/tickets/{id}/status(id=${ticket.id})}">
+                <input type="hidden" name="from" th:value="${ticket.status}"/>
+                <input type="hidden" name="to" th:value="${next}"/>
+                <sl:button type="submit" th:variant="${it.first ? 'default' : 'outline'}"
+                           th:text="${next.name() == 'IN_PROGRESS' ? (ticket.status.name() == 'OPEN' ? 'Start work' : 'Reopen')
+                                    : (next.name() == 'RESOLVED' ? 'Mark resolved'
+                                    : (next.name() == 'CLOSED' ? 'Close ticket' : 'Move back to Open'))}">Start work</sl:button>
+            </form>
+        </sl:card-footer>
+    </sl:card>
+
+    <sl:card id="comments">
+        <sl:card-header>
+            <sl:card-title level="2" th:text="|Comments (${#lists.size(comments)})|">Comments (2)</sl:card-title>
+        </sl:card-header>
+        <sl:card-content class="stack">
+            <p th:if="${comments.empty}" class="muted">No comments yet.</p>
+            <ol th:unless="${comments.empty}" class="comment-list">
+                <li th:each="c : ${comments}" class="comment">
+                    <div class="comment-meta">
+                        <strong th:text="${c.authorName}">Ravi Kumar</strong>
+                        <sl:badge th:if="${c.byRaiser}" variant="outline">Raised the ticket</sl:badge>
+                        <span class="muted" th:text="${#temporals.format(c.createdAt, 'dd MMM yyyy, HH:mm')}">26 Nov 2026, 10:00</span>
+                    </div>
+                    <p class="comment-content" th:text="${c.content}">I will check this today.</p>
+                </li>
+            </ol>
+            <form th:unless="${ticket.status.name() == 'CLOSED'}" th:object="${commentForm}" method="post"
+                  th:action="@{/tickets/{id}/comments(id=${ticket.id})}" novalidate class="form-stack">
+                <sl:field th:field="*{content}">
+                    <sl:field-label>Add a comment</sl:field-label>
+                    <sl:textarea rows="3" placeholder="Share an update or ask a question."/>
+                    <sl:field-error/>
+                </sl:field>
+                <div class="toolbar">
+                    <sl:button type="submit">Post Comment</sl:button>
+                </div>
+            </form>
+            <p th:if="${ticket.status.name() == 'CLOSED'}" class="muted">This ticket is closed and takes no more comments.</p>
+        </sl:card-content>
+    </sl:card>
+
+    <sl:card>
+        <sl:card-header>
+            <sl:card-title level="2" th:text="${ticket.assigneeName == null ? 'Assign ticket' : 'Reassign ticket'}">Assign ticket</sl:card-title>
+            <sl:card-description>Any active staff member can be chosen, even outside the ticket's category.</sl:card-description>
+        </sl:card-header>
+        <sl:card-content>
+            <form method="post" th:action="@{/tickets/{id}/assignee(id=${ticket.id})}" class="assign-form">
+                <sl:native-select name="assignee" aria-label="Staff member" required>
+                    <option value="" th:selected="${ticket.assigneeName == null}">Choose a staff member</option>
+                    <option th:each="u : ${staff}" th:value="${u}" th:text="${u}"
+                            th:selected="${u == ticket.assigneeName}">Ravi Kumar</option>
+                </sl:native-select>
+                <sl:button type="submit" th:text="${ticket.assigneeName == null ? 'Assign' : 'Reassign'}">Assign</sl:button>
+            </form>
+        </sl:card-content>
+    </sl:card>
+</div>
+</body>
+</html>

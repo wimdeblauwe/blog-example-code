@@ -1,0 +1,143 @@
+/*
+  Aurora: gradient chrome, quiet data.
+
+  Step 5 of the adjustability ladder, in a small dose: the tokens of step 3 for the colors, plus a few rules of our
+  own for a violet-to-teal gradient. A token holds a color, and a gradient is not a color, so no token can do this.
+  Each rule targets one of Shadleaf's styling hooks, as listed on the component pages.
+*/
+@import url('https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;500;600;700;800&display=swap');
+
+:root {
+    --font-sans: 'Plus Jakarta Sans', ui-sans-serif, system-ui, sans-serif;
+    --radius: 0.75rem;
+
+    --background: #ffffff;
+    --foreground: #1a1530;
+    --card: #ffffff;
+    --card-foreground: #1a1530;
+    --popover: #ffffff;
+    --popover-foreground: #1a1530;
+    --primary: #5b3fd9;
+    --primary-foreground: #ffffff;
+    --secondary: #efebff;
+    --secondary-foreground: #3b2596;
+    --muted: #f5f3fb;
+    --muted-foreground: #5e5975;
+    --accent: #eeeafe;
+    --accent-foreground: #3b2596;
+    --destructive: #d0304a;
+    --border: #e7e3f3;
+    --input: #d9d3ec;
+    --ring: #8f79f0;
+
+    --success: #0f8f86;
+    --info: #5b3fd9;
+    --warning: #d38a0b;
+
+    --chart-1: #6a3fe0;
+    --chart-2: #13a3a0;
+    --chart-3: #2f8fe0;
+    --chart-4: #f2b035;
+    --chart-5: #e2468f;
+
+    /* A dark sidebar, so its text is white. */
+    --sidebar: #24185f;
+    --sidebar-foreground: #ffffff;
+    --sidebar-primary: #ffffff;
+    --sidebar-primary-foreground: #3b2596;
+    --sidebar-accent: rgb(255 255 255 / 16%);
+    --sidebar-accent-foreground: #ffffff;
+    --sidebar-border: rgb(255 255 255 / 16%);
+    --sidebar-ring: #c9bcff;
+
+    /* Not a Shadleaf token: custom properties of our own, used by the rules below. */
+    --aurora-gradient: linear-gradient(135deg, #6a3fe0 0%, #3a5ae6 55%, #0b7a88 100%);
+    --aurora-sidebar: linear-gradient(170deg, #2b1673 0%, #1e2f86 50%, #0a5361 100%);
+}
+
+.dark {
+    --background: #0e0b1c;
+    --foreground: #ece9fa;
+    --card: #161229;
+    --card-foreground: #ece9fa;
+    --popover: #1a1530;
+    --popover-foreground: #ece9fa;
+    --primary: #9a85ff;
+    --primary-foreground: #120d29;
+    --secondary: #221c3f;
+    --secondary-foreground: #e3dcff;
+    --muted: #1d1834;
+    --muted-foreground: #a6a1c1;
+    --accent: #272050;
+    --accent-foreground: #ece9fa;
+    --destructive: #f2687e;
+    --border: rgb(255 255 255 / 9%);
+    --input: rgb(255 255 255 / 15%);
+    --ring: #7b63f0;
+
+    --success: #3cc9b9;
+    --info: #9a85ff;
+    --warning: #f5c25a;
+
+    --chart-1: #9a85ff;
+    --chart-2: #3cc9b9;
+    --chart-3: #5aaef5;
+    --chart-4: #f5c25a;
+    --chart-5: #f27ab2;
+
+    --sidebar: #160f38;
+    --sidebar-foreground: #ffffff;
+    --sidebar-primary: #ffffff;
+    --sidebar-primary-foreground: #2b1a7a;
+    --sidebar-accent: rgb(255 255 255 / 13%);
+    --sidebar-accent-foreground: #ffffff;
+    --sidebar-border: rgb(255 255 255 / 12%);
+    --sidebar-ring: #c9bcff;
+
+    --aurora-gradient: linear-gradient(135deg, #6c48f0 0%, #3d5ee6 55%, #0c7a87 100%);
+    --aurora-sidebar: linear-gradient(170deg, #1d1248 0%, #131f55 50%, #07343d 100%);
+}
+
+/*
+  The sidebar. With variant="inset", both the provider (around the inset card) and the sidebar itself paint the
+  --sidebar color. Both get the gradient, fixed to the viewport, so the two line up into one.
+*/
+.sidebar-provider,
+.sidebar {
+    background-image: var(--aurora-sidebar);
+    background-attachment: fixed;
+}
+
+/* The current page in the sidebar: a thin light edge on top of --sidebar-accent. */
+.sidebar-menu-button[aria-current='page'] {
+    box-shadow: inset 0 0 0 1px rgb(255 255 255 / 18%);
+}
+
+/* The default button has no data-variant: the variant attribute is only there for the other variants. */
+.button:not([data-variant]) {
+    background-image: var(--aurora-gradient);
+    color: #ffffff;
+}
+
+.button:not([data-variant]):hover {
+    filter: brightness(1.1) saturate(1.1);
+}
+
+.badge:not([data-variant]) {
+    background-image: var(--aurora-gradient);
+    color: #ffffff;
+}
+
+/* The KPI cards on the analytics page: our own .kpi-grid class, with Shadleaf's .card hook inside it. */
+.kpi-grid > .card {
+    position: relative;
+    overflow: hidden;
+}
+
+.kpi-grid > .card::before {
+    content: '';
+    position: absolute;
+    inset: 0 0 auto 0;
+    height: 3px;
+    background-image: var(--aurora-gradient);
+}

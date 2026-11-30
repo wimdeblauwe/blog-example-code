@@ -1,0 +1,91 @@
+/*
+  Orchard: soft, round and friendly.
+
+  Step 4 of the adjustability ladder: a different skin (shadleaf.skin=maia in application-orchard.properties) for the
+  shapes, with the tokens of step 3 for the colors. maia gives the pill-shaped buttons and fields and the generous
+  spacing; this file only gives plum and apricot, a larger radius and a rounder font.
+*/
+@import url('https://fonts.googleapis.com/css2?family=Nunito:wght@400;500;600;700;800&display=swap');
+
+:root {
+    --font-sans: 'Nunito', ui-sans-serif, system-ui, sans-serif;
+    --radius: 1rem;
+
+    --background: #ffffff;
+    --foreground: #241b2e;
+    --card: #ffffff;
+    --card-foreground: #241b2e;
+    --popover: #ffffff;
+    --popover-foreground: #241b2e;
+    --primary: #7a2f8f;
+    --primary-foreground: #ffffff;
+    --secondary: #fde8cf;
+    --secondary-foreground: #6a3a08;
+    --muted: #f6f1f9;
+    --muted-foreground: #6b5f76;
+    --accent: #f1e4f6;
+    --accent-foreground: #4e1f5c;
+    --destructive: #c3312f;
+    --border: #ebe2f1;
+    --input: #ddd0e6;
+    --ring: #b57cc8;
+
+    --success: #2fa58c;
+    --info: #4c7be0;
+    --warning: #f0913a;
+
+    --chart-1: #7a2f8f;
+    --chart-2: #f0913a;
+    --chart-3: #2fa58c;
+    --chart-4: #e35d84;
+    --chart-5: #4c7be0;
+
+    --sidebar: #f6f0fa;
+    --sidebar-foreground: #241b2e;
+    --sidebar-primary: #7a2f8f;
+    --sidebar-primary-foreground: #ffffff;
+    --sidebar-accent: #ead9f3;
+    --sidebar-accent-foreground: #4a1a59;
+    --sidebar-border: #e6d9ee;
+    --sidebar-ring: #b57cc8;
+}
+
+.dark {
+    --background: #17121d;
+    --foreground: #f1e9f5;
+    --card: #1f1827;
+    --card-foreground: #f1e9f5;
+    --popover: #241c2e;
+    --popover-foreground: #f1e9f5;
+    --primary: #d59be6;
+    --primary-foreground: #2a1033;
+    --secondary: #3a2a1c;
+    --secondary-foreground: #fcd9ae;
+    --muted: #261d30;
+    --muted-foreground: #ab9db7;
+    --accent: #2e2139;
+    --accent-foreground: #f1e9f5;
+    --destructive: #f0705f;
+    --border: rgb(255 255 255 / 9%);
+    --input: rgb(255 255 255 / 15%);
+    --ring: #9a62ad;
+
+    --success: #4fc7ac;
+    --info: #7fa3f2;
+    --warning: #f5a85e;
+
+    --chart-1: #d59be6;
+    --chart-2: #f5a85e;
+    --chart-3: #4fc7ac;
+    --chart-4: #f089a8;
+    --chart-5: #7fa3f2;
+
+    --sidebar: #130e18;
+    --sidebar-foreground: #f1e9f5;
+    --sidebar-primary: #d59be6;
+    --sidebar-primary-foreground: #2a1033;
+    --sidebar-accent: #2c1f37;
+    --sidebar-accent-foreground: #f6ecfa;
+    --sidebar-border: rgb(255 255 255 / 8%);
+    --sidebar-ring: #9a62ad;
+}

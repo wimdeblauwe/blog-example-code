@@ -1,0 +1,81 @@
+<html xmlns:th="http://www.thymeleaf.org" xmlns:sl="https://shadleaf.dev/sl"
+      th:replace="~{layout/main :: layout(${pageTitle}, ~{::breadcrumb}, ~{::#page-content})}">
+<body>
+<th:block th:ref="breadcrumb">
+    <sl:breadcrumb-item><sl:breadcrumb-link th:href="@{/home}">Home</sl:breadcrumb-link></sl:breadcrumb-item>
+    <sl:breadcrumb-separator/>
+    <sl:breadcrumb-item><sl:breadcrumb-page th:text="${pageTitle}">All Tickets</sl:breadcrumb-page></sl:breadcrumb-item>
+</th:block>
+<div id="page-content" class="stack">
+    <div class="list-toolbar">
+        <form class="ticket-filters" method="get" th:action="@{/tickets}" role="search" aria-label="Filter tickets">
+            <sl:native-select name="status" aria-label="Status" size="sm">
+                <option value="">All statuses</option>
+                <option th:each="s : ${statuses}" th:value="${s}" th:text="${s.label}" th:selected="${filter.status == s}">Open</option>
+            </sl:native-select>
+            <sl:native-select name="priority" aria-label="Priority" size="sm">
+                <option value="">All priorities</option>
+                <option th:each="p : ${priorities}" th:value="${p}" th:text="${p.label}" th:selected="${filter.priority == p}">High</option>
+            </sl:native-select>
+            <sl:native-select name="category" aria-label="Category" size="sm">
+                <option value="">All categories</option>
+                <option th:each="c : ${categories}" th:value="${c}" th:text="${c}" th:selected="${filter.category == c}">Plumbing</option>
+            </sl:native-select>
+            <sl:native-select name="assignee" aria-label="Assignee" size="sm">
+                <option value="">All assignees</option>
+                <option th:each="u : ${staff}" th:value="${u}" th:text="${u}" th:selected="${filter.assignee == u}">Ravi Kumar</option>
+            </sl:native-select>
+            <sl:button type="submit" size="sm">Apply</sl:button>
+            <sl:button as="a" size="sm" variant="ghost" th:href="@{/tickets}" th:if="${filter.isActive()}">Clear</sl:button>
+        </form>
+        <sl:button as="a" th:href="@{/tickets/new}">
+            <sl:slot name="icon-start"><sl:icon name="plus"/></sl:slot>
+            New Ticket
+        </sl:button>
+    </div>
+
+    <sl:table th:page="${tickets}">
+        <thead>
+        <tr>
+            <sl:table-head sort="id">#</sl:table-head>
+            <sl:table-head sort="title">Title</sl:table-head>
+            <th>Category</th>
+            <th>Priority</th>
+            <th>Status</th>
+            <th>Raised by</th>
+            <th>Assigned to</th>
+            <sl:table-head sort="createdAt">Created</sl:table-head>
+            <sl:table-head sort="updatedAt">Last updated</sl:table-head>
+        </tr>
+        </thead>
+        <tbody>
+        <tr th:each="t : ${tickets}">
+            <td th:text="|#${t.id}|">#100</td>
+            <td><a class="ticket-link" th:href="@{/tickets/{id}(id=${t.id})}" th:text="${t.title}">Kitchen sink leaking</a></td>
+            <td th:text="${t.categoryName}">Plumbing</td>
+            <td>
+                <sl:badge th:variant="${t.priority.name() == 'CRITICAL' ? 'destructive' : (t.priority.name() == 'HIGH' ? 'default' : 'outline')}"
+                          th:text="${t.priority.label}">High</sl:badge>
+            </td>
+            <td>
+                <sl:badge variant="outline" th:data-status="${t.status}" th:text="${t.status.label}">Open</sl:badge>
+            </td>
+            <td th:text="${t.creatorName}">Priya Nair</td>
+            <td>
+                <span th:if="${t.assigneeName != null}" th:text="${t.assigneeName}">Ravi Kumar</span>
+                <span th:unless="${t.assigneeName != null}" class="muted">Not yet assigned</span>
+            </td>
+            <td th:text="${#temporals.format(t.createdAt, 'dd MMM yyyy, HH:mm')}">26 Nov 2026, 10:00</td>
+            <td th:text="${#temporals.format(t.lastUpdatedAt, 'dd MMM yyyy, HH:mm')}">26 Nov 2026, 10:00</td>
+        </tr>
+        <sl:table-empty colspan="9" th:if="${tickets.empty}">No tickets match these filters.</sl:table-empty>
+        </tbody>
+    </sl:table>
+
+    <div class="table-footer" th:if="${tickets.totalPages > 1}">
+        <sl:pagination-summary th:page="${tickets}"/>
+        <sl:pagination th:page="${tickets}" aria-label="Ticket pages"/>
+    </div>
+</div>
+</body>
+</html>

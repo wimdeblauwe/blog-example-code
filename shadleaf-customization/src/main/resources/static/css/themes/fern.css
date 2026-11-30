@@ -1,0 +1,94 @@
+/*
+  Fern: a single green thread.
+
+  Step 3 of the adjustability ladder: token overrides only. The primary actions, the focus ring, a faint tint on the
+  sidebar and the charts turn green; everything else stays neutral.
+*/
+@import url('https://fonts.googleapis.com/css2?family=Instrument+Sans:wght@400;500;600;700&display=swap');
+
+:root {
+    --font-sans: 'Instrument Sans', ui-sans-serif, system-ui, sans-serif;
+    --radius: 0.625rem;
+
+    --background: #ffffff;
+    --foreground: #17201a;
+    --card: #ffffff;
+    --card-foreground: #17201a;
+    --popover: #ffffff;
+    --popover-foreground: #17201a;
+    --primary: #2e6b45;
+    --primary-foreground: #f4faf5;
+    --secondary: #edf3ee;
+    --secondary-foreground: #1f3a29;
+    --muted: #f2f5f2;
+    --muted-foreground: #5a6a5f;
+    --accent: #e6efe8;
+    --accent-foreground: #1f3a29;
+    --destructive: #c2362b;
+    --border: #e1e8e2;
+    --input: #d3ddd5;
+    --ring: #6fa382;
+
+    --success: #2e6b45;
+    --info: #3e8c8c;
+    --warning: #a8781c;
+
+    --chart-1: #2e6b45;
+    --chart-2: #6fa382;
+    --chart-3: #3e8c8c;
+    --chart-4: #b5c97a;
+    --chart-5: #c9a447;
+
+    --sidebar: #f4f8f4;
+    --sidebar-foreground: #17201a;
+    --sidebar-primary: #2e6b45;
+    --sidebar-primary-foreground: #f4faf5;
+    --sidebar-accent: #e3ede5;
+    --sidebar-accent-foreground: #1a3323;
+    --sidebar-border: #e1e8e2;
+    --sidebar-ring: #6fa382;
+}
+
+/*
+  Every token above needs a dark value as well. Shadleaf's own .dark values sit in a cascade layer, so they lose
+  against the :root block above, which is not in a layer. Without this block, dark mode would keep the light colors.
+*/
+.dark {
+    --background: #0f1511;
+    --foreground: #e8efe9;
+    --card: #151d17;
+    --card-foreground: #e8efe9;
+    --popover: #18211a;
+    --popover-foreground: #e8efe9;
+    --primary: #7bc496;
+    --primary-foreground: #0d1a12;
+    --secondary: #1e2a21;
+    --secondary-foreground: #e0ebe2;
+    --muted: #1d271f;
+    --muted-foreground: #9aac9f;
+    --accent: #22332a;
+    --accent-foreground: #e0ebe2;
+    --destructive: #f0705f;
+    --border: rgb(255 255 255 / 9%);
+    --input: rgb(255 255 255 / 15%);
+    --ring: #4e8a64;
+
+    --success: #7bc496;
+    --info: #4ea3a3;
+    --warning: #e0bc5e;
+
+    --chart-1: #7bc496;
+    --chart-2: #3f9a6a;
+    --chart-3: #4ea3a3;
+    --chart-4: #c7d98b;
+    --chart-5: #e0bc5e;
+
+    --sidebar: #121a14;
+    --sidebar-foreground: #e8efe9;
+    --sidebar-primary: #7bc496;
+    --sidebar-primary-foreground: #0d1a12;
+    --sidebar-accent: #1f2c23;
+    --sidebar-accent-foreground: #e8efe9;
+    --sidebar-border: rgb(255 255 255 / 8%);
+    --sidebar-ring: #4e8a64;
+}

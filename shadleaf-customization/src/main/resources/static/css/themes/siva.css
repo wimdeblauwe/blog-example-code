@@ -1,0 +1,212 @@
+/*
+  Siva: loud on purpose.
+
+  Step 5 of the adjustability ladder, all the way: electric blue, hot pink, lime and butter yellow, held together by
+  ink outlines and hard offset shadows. The tokens give the colors; the borders, the shadows and the weights are rules
+  of our own on Shadleaf's styling hooks. Named after Siva Prasad Reddy, who wrote HelpDesk.
+*/
+@import url('https://fonts.googleapis.com/css2?family=Bricolage+Grotesque:opsz,wght@12..96,400;12..96,500;12..96,600;12..96,700;12..96,800&display=swap');
+
+:root {
+    --font-sans: 'Bricolage Grotesque', ui-sans-serif, system-ui, sans-serif;
+    --radius: 0.5rem;
+
+    --background: #fffdf5;
+    --foreground: #1b1340;
+    --card: #ffffff;
+    --card-foreground: #1b1340;
+    --popover: #ffffff;
+    --popover-foreground: #1b1340;
+    --primary: #c2185b;
+    --primary-foreground: #ffffff;
+    --secondary: #c8f560;
+    --secondary-foreground: #1b1340;
+    --muted: #fff3cc;
+    --muted-foreground: #544873;
+    --accent: #ffe066;
+    --accent-foreground: #1b1340;
+    --destructive: #d42a18;
+    --border: #1b1340;
+    --input: #1b1340;
+    --ring: #2f49ff;
+
+    --success: #c8f560;
+    --info: #7cc8ff;
+    --warning: #ffc43d;
+
+    --chart-1: #2f49ff;
+    --chart-2: #ff5fa2;
+    --chart-3: #ffc43d;
+    --chart-4: #1bc49a;
+    --chart-5: #ff7a3d;
+
+    --sidebar: #2f49ff;
+    --sidebar-foreground: #ffffff;
+    --sidebar-primary: #ffe066;
+    --sidebar-primary-foreground: #1b1340;
+    --sidebar-accent: #ffe066;
+    --sidebar-accent-foreground: #1b1340;
+    --sidebar-border: rgb(255 255 255 / 30%);
+    --sidebar-ring: #ffe066;
+
+    /* Not Shadleaf tokens: our own, for the rules below. */
+    --siva-ink: #1b1340;
+    --siva-shadow: 4px 4px 0 var(--siva-ink);
+    --siva-shadow-sm: 2px 2px 0 var(--siva-ink);
+}
+
+.dark {
+    --background: #15112e;
+    --foreground: #fff7e0;
+    --card: #1e1942;
+    --card-foreground: #fff7e0;
+    --popover: #231d4c;
+    --popover-foreground: #fff7e0;
+    --primary: #ff5fa2;
+    --primary-foreground: #15112e;
+    --secondary: #c8f560;
+    --secondary-foreground: #15112e;
+    --muted: #262054;
+    --muted-foreground: #cbc3ea;
+    --accent: #ffe066;
+    --accent-foreground: #15112e;
+    --destructive: #ff6a55;
+    --border: #cbc3ea;
+    --input: #cbc3ea;
+    --ring: #ffe066;
+
+    --success: #c8f560;
+    --info: #7cc8ff;
+    --warning: #ffc43d;
+
+    --chart-1: #7d8cff;
+    --chart-2: #ff5fa2;
+    --chart-3: #ffc43d;
+    --chart-4: #2fd9ae;
+    --chart-5: #ff8b55;
+
+    --sidebar: #2338e0;
+    --sidebar-foreground: #ffffff;
+    --sidebar-primary: #ffe066;
+    --sidebar-primary-foreground: #15112e;
+    --sidebar-accent: #ffe066;
+    --sidebar-accent-foreground: #15112e;
+    --sidebar-border: rgb(255 255 255 / 30%);
+    --sidebar-ring: #ffe066;
+
+    --siva-ink: #000000;
+}
+
+/* Headings: tight and heavy. */
+h1,
+.card-title {
+    font-weight: 800;
+    letter-spacing: -0.02em;
+}
+
+/* Buttons: an ink outline and a hard shadow, which the button "presses" into while it is held down. */
+.button:not([data-variant='ghost'], [data-variant='link']) {
+    border: 2px solid var(--border);
+    box-shadow: var(--siva-shadow-sm);
+    font-weight: 700;
+}
+
+.button:not([data-variant='ghost'], [data-variant='link']):active {
+    translate: 2px 2px;
+    box-shadow: none;
+}
+
+.button[data-variant='outline'] {
+    background: var(--card);
+}
+
+.button[data-variant='outline']:hover,
+.button[data-variant='ghost']:hover {
+    background: var(--accent);
+    color: var(--accent-foreground);
+}
+
+/* The current page of a filter (Last 30 days): yellow, like the current page in the sidebar. */
+.button[aria-current='page'] {
+    background: var(--accent);
+    color: var(--accent-foreground);
+}
+
+/* Cards and the inset that holds the page: ink outline, hard shadow. */
+.card,
+.sidebar-inset {
+    border: 2px solid var(--border);
+    box-shadow: var(--siva-shadow);
+}
+
+/* Badges: solid colors with an outline, instead of tints. */
+.badge {
+    border: 1.5px solid var(--border);
+    font-weight: 700;
+}
+
+.badge:not([data-variant]) {
+    background: var(--primary);
+    color: var(--primary-foreground);
+}
+
+.badge[data-variant='outline'] {
+    background: var(--card);
+    color: var(--foreground);
+}
+
+.badge[data-variant='destructive'] {
+    background: var(--destructive);
+    color: #ffffff;
+}
+
+/* The ticket statuses of application.css, as solid colors. */
+.badge[data-status='OPEN'] {
+    background: var(--info);
+}
+
+.badge[data-status='IN_PROGRESS'] {
+    background: var(--warning);
+}
+
+.badge[data-status='RESOLVED'] {
+    background: var(--success);
+}
+
+.badge[data-status]:not([data-status='CLOSED']) {
+    color: #1b1340;
+}
+
+/* Form controls: a thicker outline. */
+.input,
+.textarea,
+.native-select {
+    border-width: 2px;
+    background: var(--card);
+}
+
+/* Tables: a yellow header between two ink lines. */
+.table thead th {
+    background: var(--accent);
+    color: var(--accent-foreground);
+    border-block: 2px solid var(--border);
+}
+
+/* The sidebar: the current page stands out like a sticker. */
+.sidebar-menu-button[aria-current='page'] {
+    outline: 2px solid var(--border);
+    box-shadow: var(--siva-shadow-sm);
+    font-weight: 700;
+}
+
+/* .app-logo is HelpDesk's own class, the square behind the logo. */
+.app-logo {
+    border: 2px solid var(--border);
+    box-shadow: var(--siva-shadow-sm);
+}
+
+/* Toasts get the same outline and shadow as the cards. */
+.toast {
+    border: 2px solid var(--border);
+    box-shadow: var(--siva-shadow);
+}

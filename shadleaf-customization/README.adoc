@@ -1,0 +1,56 @@
+= Customizing your application with Shadleaf
+
+== General
+
+Source code for the blog post https://www.wimdeblauwe.com/blog/2026/12/03/customizing-your-application-with-shadleaf/[Customizing your application with Shadleaf] about https://shadleaf.dev[Shadleaf].
+
+The application is the user interface of https://github.com/sivaprasadreddy/HelpDesk[HelpDesk] by Siva Prasad Reddy, with the tickets in memory instead of in a database.
+Each Spring profile gives it a different look, following the https://shadleaf.dev/current/guides/adjustability/[adjustability ladder]:
+
+|===
+|Profile |Ladder step |Files
+
+|(none)
+|Plain Shadleaf, the `vega` skin
+|`src/main/resources/static/css/application.css`
+
+|`fern`
+|3. Token overrides
+|`src/main/resources/static/css/themes/fern.css`
+
+|`orchard`
+|4. Skin (`maia`) with token overrides
+|`src/main/resources/static/css/themes/orchard.css`, `application-orchard.properties`
+
+|`aurora`
+|5. Your own CSS rules, a few
+|`src/main/resources/static/css/themes/aurora.css`
+
+|`siva`
+|5. Your own CSS rules, a lot
+|`src/main/resources/static/css/themes/siva.css`
+|===
+
+Technologies used:
+
+* Java 25
+* Spring Boot 4.2
+* Shadleaf 1.2
+
+== Running
+
+Run without a profile for plain Shadleaf:
+
+[source]
+----
+./mvnw spring-boot:run
+----
+
+Run with a profile to see one of the customizations:
+
+[source]
+----
+./mvnw spring-boot:run -Dspring-boot.run.profiles=siva
+----
+
+Open http://localhost:8080 in your browser.
