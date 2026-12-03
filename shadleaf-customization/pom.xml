@@ -17,7 +17,7 @@
 
     <properties>
         <java.version>25</java.version>
-        <shadleaf.version>1.2.0-SNAPSHOT</shadleaf.version>
+        <shadleaf.version>1.2.0</shadleaf.version>
     </properties>
 
     <dependencies>
