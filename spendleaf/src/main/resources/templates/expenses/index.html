@@ -11,7 +11,7 @@
     </sl:breadcrumb-item>
 </th:block>
 <th:block th:ref="actions">
-    <sl:button as="a" th:href="@{/expenses/create}"
+    <sl:button id="new-expense" as="a" th:href="@{/expenses/create}"
                th:unless="${page.totalElements == 0 and search.isEmpty()}">New expense</sl:button>
 </th:block>
 <div id="page-content">
@@ -60,7 +60,8 @@
                         <sl:empty-description>Add your first expense.</sl:empty-description>
                     </sl:empty-header>
                     <sl:empty-content>
-                        <sl:button as="a" th:href="@{/expenses/create}">New expense</sl:button>
+                        <sl:button as="a" th:href="@{/expenses/create}"
+                                   th:autofocus="${lastExpenseDeleted == true}">New expense</sl:button>
                     </sl:empty-content>
                 </sl:empty>
             </sl:card-content>
@@ -78,24 +79,14 @@
                     <sl:table-head sort="project">Project</sl:table-head>
                     <sl:table-head sort="amount" align="end">Amount</sl:table-head>
                     <sl:table-head sort="status">Status</sl:table-head>
+                    <th data-align="end"><span class="sl-sr-only">Actions</span></th>
                 </tr>
                 </thead>
-                <tbody th:with="statusVariants=${ {DRAFT:'outline', SUBMITTED:'secondary', APPROVED:'default', REJECTED:'destructive'} }">
-                <tr th:each="expense : ${page}" th:id="|expense-${expense.id.asString()}|">
-                    <td>
-                        <a th:href="@{/expenses/{id}(id=${expense.id.asString()})}" th:text="${expense.description}"
-                           class="font-medium hover:underline">Hotel Ghent, 2 nights</a>
-                    </td>
-                    <td th:text="${#temporals.format(expense.date, 'd MMM yyyy')}">10 Nov 2026</td>
-                    <td th:text="#{|ExpenseCategory.${expense.category}|}">Travel</td>
-                    <td th:text="${projects.nameOf(expense.project)} ?: '—'">Atlas</td>
-                    <td data-align="end"
-                        th:text="|€${#numbers.formatDecimal(expense.amount.value, 1, 'DEFAULT', 2, 'DEFAULT')}|">€238.00</td>
-                    <td>
-                        <sl:badge th:variant="${statusVariants[expense.status.name()]}">[[#{|ExpenseStatus.${expense.status}|}]]</sl:badge>
-                    </td>
-                </tr>
-                <sl:table-empty colspan="6" th:if="${page.empty}">
+                <tbody>
+                <th:block th:each="expense : ${page}">
+                    <tr th:replace="~{expenses/fragments :: row}"></tr>
+                </th:block>
+                <sl:table-empty colspan="7" th:if="${page.empty}">
                     <sl:empty id="no-matching-expenses">
                         <sl:empty-header>
                             <sl:empty-media variant="icon"><sl:icon name="search-x"/></sl:empty-media>
@@ -122,6 +113,16 @@
             </div>
         </th:block>
     </div>
+
+    <sl:sheet id="expense-edit" class="sm:max-w-xl">
+        <sl:sheet-header>
+            <sl:sheet-title>Edit expense</sl:sheet-title>
+        </sl:sheet-header>
+        <sl:sheet-body/>
+        <sl:sheet-footer show-close-button>
+            <sl:button type="submit" form="expense-sheet-form">Save expense</sl:button>
+        </sl:sheet-footer>
+    </sl:sheet>
 </div>
 </body>
 </html>

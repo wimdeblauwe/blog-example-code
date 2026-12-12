@@ -24,7 +24,7 @@
           class="max-w-2xl">
         <sl:card>
             <sl:card-content>
-                <sl:field-group>
+                <sl:field-group th:fragment="fields">
                     <sl:form-errors show="all" autofocus/>
                     <sl:field th:field="*{description}">
                         <sl:field-label>Description</sl:field-label>

@@ -15,5 +15,7 @@ public interface ExpenseRepository {
 
     Page<Expense> findAll(ExpenseFilter filter, Pageable pageable);
 
+    void delete(Expense expense);
+
     void deleteAll();
 }

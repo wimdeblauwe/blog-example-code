@@ -91,6 +91,7 @@
         </div>
     </sl:sidebar-inset>
 </sl:sidebar-provider>
+<div id="modal-root"></div>
 <sl:toaster>
     <sl:toast th:each="toast : ${toasts}" th:title="${toast.title}" th:description="${toast.description}"
               th:variant="${toast.variant}" th:duration="${toast.duration}"/>

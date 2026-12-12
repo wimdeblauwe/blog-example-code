@@ -53,6 +53,11 @@ class JpaExpenseRepository implements ExpenseRepository {
     }
 
     @Override
+    public void delete(Expense expense) {
+        repository.delete(expense);
+    }
+
+    @Override
     public void deleteAll() {
         repository.deleteAll();
     }

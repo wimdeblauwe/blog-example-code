@@ -83,6 +83,11 @@ public class InMemoryExpenseRepository implements ExpenseRepository {
     }
 
     @Override
+    public void delete(Expense expense) {
+        values.remove(expense.getId());
+    }
+
+    @Override
     public void deleteAll() {
         values.clear();
     }

@@ -1,0 +1,81 @@
+<html xmlns:th="http://www.thymeleaf.org" xmlns:sl="https://shadleaf.dev/sl">
+<body>
+<!--/*@thymesVar id="expense" type="com.wimdeblauwe.examples.spendleaf.expense.web.EditExpenseFormData"*/-->
+<form th:fragment="sheet-form" id="expense-sheet-form" th:object="${expense}" method="post" novalidate
+      th:action="@{/expenses/{id}(id=${expense.id})}"
+      hx:post="@{/expenses/{id}(id=${expense.id})}" hx-target="this" hx-swap="outerHTML">
+    <sl:field-group th:replace="~{expenses/edit :: fields}"></sl:field-group>
+</form>
+
+<table>
+    <!--/*@thymesVar id="expense" type="com.wimdeblauwe.examples.spendleaf.expense.Expense"*/-->
+    <!--/*@thymesVar id="projects" type="com.wimdeblauwe.examples.spendleaf.infrastructure.web.IdAndNameCollection"*/-->
+    <!--/*@thymesVar id="statusVariants" type="java.util.Map<com.wimdeblauwe.examples.spendleaf.expense.ExpenseStatus, java.lang.String>"*/-->
+    <!--/*@thymesVar id="focusExpense" type="com.wimdeblauwe.examples.spendleaf.expense.ExpenseId"*/-->
+    <tr th:fragment="row" th:id="|expense-${expense.id.asString()}|"
+        th:attr="hx-swap-oob=${oob == true ? 'true' : null}">
+        <td>
+            <a th:href="@{/expenses/{id}(id=${expense.id.asString()})}" th:text="${expense.description}"
+               hx:get="@{/expenses/{id}(id=${expense.id.asString()})}" hx-target="#expense-edit-body"
+               class="font-medium hover:underline">Hotel Ghent, 2 nights</a>
+        </td>
+        <td th:text="${#temporals.format(expense.date, 'd MMM yyyy')}">10 Nov 2026</td>
+        <td th:text="#{|ExpenseCategory.${expense.category}|}">Travel</td>
+        <td th:text="${projects.nameOf(expense.project)} ?: '—'">Atlas</td>
+        <td data-align="end"
+            th:text="|€${#numbers.formatDecimal(expense.amount.value, 1, 'DEFAULT', 2, 'DEFAULT')}|">€238.00</td>
+        <td>
+            <sl:badge th:variant="${statusVariants[expense.status]}">[[#{|ExpenseStatus.${expense.status}|}]]</sl:badge>
+        </td>
+        <td data-align="end">
+            <sl:dropdown-menu th:id="|expense-${expense.id.asString()}-actions|">
+                <sl:dropdown-menu-trigger variant="ghost" size="icon-sm"
+                                          th:aria-label="|Actions for ${expense.description}|"
+                                          th:autofocus="${expense.id == focusExpense}">
+                    <sl:icon name="ellipsis"/>
+                </sl:dropdown-menu-trigger>
+                <sl:dropdown-menu-content align="end">
+                    <sl:dropdown-menu-item as="a" th:href="@{/expenses/{id}(id=${expense.id.asString()})}"
+                                           hx:get="@{/expenses/{id}(id=${expense.id.asString()})}"
+                                           hx-target="#expense-edit-body">
+                        <sl:icon name="pencil"/>Edit
+                    </sl:dropdown-menu-item>
+                    <sl:dropdown-menu-separator/>
+                    <sl:dropdown-menu-item variant="destructive"
+                                           hx:get="@{/expenses/{id}/delete(id=${expense.id.asString()})}"
+                                           hx-target="#modal-root">
+                        <sl:icon name="trash-2"/>Delete
+                    </sl:dropdown-menu-item>
+                </sl:dropdown-menu-content>
+            </sl:dropdown-menu>
+        </td>
+    </tr>
+</table>
+
+<!--/*@thymesVar id="updatedExpense" type="com.wimdeblauwe.examples.spendleaf.expense.Expense"*/-->
+<th:block th:fragment="row-oob" th:with="expense=${updatedExpense}, oob=true">
+    <tr th:replace="~{expenses/fragments :: row}"></tr>
+</th:block>
+
+<th:block th:fragment="last-expense-deleted">
+    <div th:replace="~{expenses/index :: results}"></div>
+    <div id="expenses-search" hx-swap-oob="delete"></div>
+    <div id="new-expense" hx-swap-oob="delete"></div>
+</th:block>
+
+<!--/*@thymesVar id="expense" type="com.wimdeblauwe.examples.spendleaf.expense.Expense"*/-->
+<!--/*@thymesVar id="pageUrl" type="java.lang.String"*/-->
+<sl:alert-dialog th:fragment="delete-dialog" id="expense-delete" size="sm" open>
+    <sl:alert-dialog-header>
+        <sl:alert-dialog-media variant="destructive"><sl:icon name="trash-2"/></sl:alert-dialog-media>
+        <sl:alert-dialog-title th:text="|Delete ${expense.description}?|">Delete Hotel Ghent, 2 nights?</sl:alert-dialog-title>
+        <sl:alert-dialog-description>The expense is deleted for good. This can't be undone.</sl:alert-dialog-description>
+    </sl:alert-dialog-header>
+    <sl:alert-dialog-footer>
+        <sl:alert-dialog-cancel/>
+        <sl:button variant="destructive" name="delete" th:value="${expense.id.asString()}"
+                   hx:post="${pageUrl}" hx-target="#expenses-results" hx-swap="outerHTML">Delete</sl:button>
+    </sl:alert-dialog-footer>
+</sl:alert-dialog>
+</body>
+</html>

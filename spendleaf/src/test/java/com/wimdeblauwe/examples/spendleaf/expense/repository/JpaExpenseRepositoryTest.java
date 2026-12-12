@@ -93,6 +93,22 @@ class JpaExpenseRepositoryTest {
     }
 
     @Test
+    void testDelete() {
+        ExpenseId id = repository.nextId();
+        repository.save(expense().id(id).build());
+        ExpenseId other = repository.nextId();
+        repository.save(expense().id(other).build());
+        entityManager.flush();
+        entityManager.clear();
+
+        repository.delete(repository.getById(id));
+        entityManager.flush();
+        entityManager.clear();
+
+        assertThat(jdbcClient.sql("SELECT id FROM expense").query(UUID.class).list()).containsExactly(other.getId());
+    }
+
+    @Test
     void testFindAll_pagedAndSortedByAmount() {
         repository.save(expense().id(repository.nextId()).description("Taxi").amount(Amount.ofEuros("42.50")).build());
         repository.save(expense().id(repository.nextId()).description("Hotel").amount(Amount.ofEuros("238.00")).build());

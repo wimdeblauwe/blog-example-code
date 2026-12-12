@@ -2,9 +2,11 @@ package com.wimdeblauwe.examples.spendleaf.expense.web;
 
 import com.wimdeblauwe.examples.spendleaf.expense.Expense;
 import com.wimdeblauwe.examples.spendleaf.expense.ExpenseCategory;
+import com.wimdeblauwe.examples.spendleaf.expense.ExpenseFilter;
 import com.wimdeblauwe.examples.spendleaf.expense.ExpenseId;
 import com.wimdeblauwe.examples.spendleaf.expense.ExpenseStatus;
 import com.wimdeblauwe.examples.spendleaf.expense.usecase.CreateExpense;
+import com.wimdeblauwe.examples.spendleaf.expense.usecase.DeleteExpense;
 import com.wimdeblauwe.examples.spendleaf.expense.usecase.EditExpense;
 import com.wimdeblauwe.examples.spendleaf.expense.usecase.GetExpense;
 import com.wimdeblauwe.examples.spendleaf.expense.usecase.GetExpenses;
@@ -13,9 +15,13 @@ import com.wimdeblauwe.examples.spendleaf.infrastructure.web.IdAndName;
 import com.wimdeblauwe.examples.spendleaf.infrastructure.web.IdAndNameCollection;
 import com.wimdeblauwe.examples.spendleaf.project.usecase.GetProjects;
 import io.github.wimdeblauwe.htmx.spring.boot.mvc.HtmxRequest;
+import io.github.wimdeblauwe.htmx.spring.boot.mvc.HtmxResponse;
+import io.github.wimdeblauwe.htmx.spring.boot.mvc.HtmxReswap;
 import io.github.wimdeblauwe.shadleaf.toast.Toast;
 import jakarta.validation.Valid;
+import org.jspecify.annotations.Nullable;
 import org.springframework.beans.propertyeditors.StringTrimmerEditor;
+import org.springframework.data.domain.Page;
 import org.springframework.data.domain.PageRequest;
 import org.springframework.data.domain.Pageable;
 import org.springframework.data.domain.Sort;
@@ -30,10 +36,13 @@ import org.springframework.web.bind.annotation.ModelAttribute;
 import org.springframework.web.bind.annotation.PathVariable;
 import org.springframework.web.bind.annotation.PostMapping;
 import org.springframework.web.bind.annotation.RequestMapping;
+import org.springframework.web.bind.annotation.RequestParam;
 import org.springframework.web.servlet.mvc.support.RedirectAttributes;
 import org.springframework.web.servlet.support.ServletUriComponentsBuilder;
+import org.springframework.web.util.UriComponentsBuilder;
 
 import java.util.List;
+import java.util.Map;
 import java.util.Set;
 import java.util.UUID;
 
@@ -47,17 +56,20 @@ class ExpenseController {
     private final GetExpense getExpense;
     private final CreateExpense createExpense;
     private final EditExpense editExpense;
+    private final DeleteExpense deleteExpense;
     private final GetProjects getProjects;
 
     ExpenseController(GetExpenses getExpenses,
                       GetExpense getExpense,
                       CreateExpense createExpense,
                       EditExpense editExpense,
+                      DeleteExpense deleteExpense,
                       GetProjects getProjects) {
         this.getExpenses = getExpenses;
         this.getExpense = getExpense;
         this.createExpense = createExpense;
         this.editExpense = editExpense;
+        this.deleteExpense = deleteExpense;
         this.getProjects = getProjects;
     }
 
@@ -82,6 +94,15 @@ class ExpenseController {
     @ModelAttribute("statuses")
     public List<ExpenseStatus> statuses() {
         return List.of(ExpenseStatus.values());
+    }
+
+    @ModelAttribute("statusVariants")
+    public Map<ExpenseStatus, String> statusVariants() {
+        // The variant of the <sl:badge> that shows the status of an expense
+        return Map.of(ExpenseStatus.DRAFT, "outline",
+                      ExpenseStatus.SUBMITTED, "secondary",
+                      ExpenseStatus.APPROVED, "default",
+                      ExpenseStatus.REJECTED, "destructive");
     }
 
     @GetMapping
@@ -124,10 +145,13 @@ class ExpenseController {
     }
 
     @GetMapping("/{id}")
-    public String editExpenseForm(@PathVariable UUID id, Model model) {
+    public String editExpenseForm(@PathVariable UUID id, HtmxRequest htmxRequest, Model model) {
         Expense expense = getExpense.execute(new ExpenseId(id));
         model.addAttribute("expense", EditExpenseFormData.fromExpense(expense));
         model.addAttribute("editMode", EditMode.UPDATE);
+        if (targets(htmxRequest, "expense-edit-body")) {
+            return "expenses/fragments :: sheet-form";
+        }
         return "expenses/edit";
     }
 
@@ -135,17 +159,69 @@ class ExpenseController {
     public String doEditExpense(@PathVariable UUID id,
                                 @Valid @ModelAttribute("expense") EditExpenseFormData formData,
                                 BindingResult bindingResult,
+                                HtmxRequest htmxRequest,
+                                HtmxResponse htmxResponse,
                                 Model model,
                                 RedirectAttributes redirectAttributes) {
+        boolean fromSheet = targets(htmxRequest, "expense-sheet-form");
         if (bindingResult.hasErrors()) {
             model.addAttribute("editMode", EditMode.UPDATE);
+            if (fromSheet) {
+                return "expenses/fragments :: sheet-form";
+            }
             return "expenses/edit";
         }
 
         Expense expense = editExpense.execute(new ExpenseId(id), formData.toParameters());
-        redirectAttributes.addFlashAttribute("toasts", List.of(
-                Toast.success("Expense updated").withDescription(expense.getDescription())));
+        Toast toast = Toast.success("Expense updated").withDescription(expense.getDescription());
+        if (fromSheet) {
+            htmxResponse.addTrigger("sl-dialog-close");
+            htmxResponse.addTrigger("sl-toast", toast);
+            htmxResponse.setReswap(HtmxReswap.none());
+            model.addAttribute("updatedExpense", expense);
+            return "expenses/fragments :: row-oob";
+        }
+        redirectAttributes.addFlashAttribute("toasts", List.of(toast));
         return "redirect:/expenses";
+    }
+
+    @GetMapping("/{id}/delete")
+    public String deleteExpenseDialog(@PathVariable UUID id, HtmxRequest htmxRequest, Model model) {
+        model.addAttribute("expense", getExpense.execute(new ExpenseId(id)));
+        model.addAttribute("pageUrl", pageUrl(htmxRequest));
+        return "expenses/fragments :: delete-dialog";
+    }
+
+    @PostMapping(params = "delete")
+    public String doDeleteExpense(@RequestParam("delete") UUID id,
+                                  @ModelAttribute("search") ExpenseSearchFormData search,
+                                  @SortDefault(sort = "date", direction = Sort.Direction.DESC) Pageable pageable,
+                                  HtmxResponse htmxResponse,
+                                  Model model) {
+        ExpenseFilter filter = search.toFilter();
+        List<Expense> before = getExpenses.execute(filter, withStableOrder(pageable)).getContent();
+        Expense expense = deleteExpense.execute(new ExpenseId(id));
+        Page<Expense> page = getExpenses.execute(filter, withStableOrder(pageable));
+        if (page.isEmpty() && page.getNumber() > 0) {
+            // The deleted expense was the only one on the last page: show the page before it
+            page = getExpenses.execute(filter, withStableOrder(pageable.withPage(Math.max(page.getTotalPages() - 1, 0))));
+            htmxResponse.setReplaceUrl(ServletUriComponentsBuilder.fromCurrentRequest()
+                                               .replaceQueryParam("page", page.getNumber())
+                                               .build()
+                                               .toUriString());
+        }
+        model.addAttribute("page", page);
+        model.addAttribute("focusExpense", focusAfter(before, expense.getId(), page));
+
+        htmxResponse.addTrigger("sl-dialog-close");
+        htmxResponse.addTrigger("sl-toast", Toast.success("Expense deleted").withDescription(expense.getDescription()));
+        if (page.getTotalElements() == 0 && search.isEmpty()) {
+            // The last expense is gone: the page shows "No expenses yet", without the search and the New expense
+            // button in the header, as a page load would
+            model.addAttribute("lastExpenseDeleted", true);
+            return "expenses/fragments :: last-expense-deleted";
+        }
+        return "expenses/index :: results";
     }
 
     /**
@@ -154,6 +230,37 @@ class ExpenseController {
      */
     private static boolean wantsResults(HtmxRequest htmxRequest) {
         return htmxRequest.isHtmxRequest() && "div#expenses-results".equals(htmxRequest.getTarget());
+    }
+
+    /**
+     * Whether htmx sent the request to swap its answer into the element with the given id.
+     */
+    private static boolean targets(HtmxRequest htmxRequest, String id) {
+        return htmxRequest.isHtmxRequest()
+               && htmxRequest.getTarget() != null // getTargetElementId() throws without an HX-Target header
+               && id.equals(htmxRequest.getTargetElementId());
+    }
+
+    /**
+     * The address of the page that asks to delete, with its search, sort and page: {@code /expenses?q=taxi&page=1}.
+     * htmx sends it in the {@code HX-Current-URL} header.
+     */
+    private static String pageUrl(HtmxRequest htmxRequest) {
+        String currentUrl = htmxRequest.getCurrentUrl();
+        String query = currentUrl != null ? UriComponentsBuilder.fromUriString(currentUrl).build().getQuery() : null;
+        return UriComponentsBuilder.fromPath("/expenses").query(query).build().toUriString();
+    }
+
+    /**
+     * The expense whose menu button gets the focus after a delete: the one now in the place of the deleted expense,
+     * or the last one on the page when the deleted expense was the last. {@code null} when the page is empty.
+     */
+    private static @Nullable ExpenseId focusAfter(List<Expense> before, ExpenseId deleted, Page<Expense> after) {
+        if (after.isEmpty()) {
+            return null;
+        }
+        int index = before.stream().map(Expense::getId).toList().indexOf(deleted);
+        return after.getContent().get(Math.min(Math.max(index, 0), after.getNumberOfElements() - 1)).getId();
     }
 
     private static boolean isSortable(Sort sort) {
