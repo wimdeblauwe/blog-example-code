@@ -3,9 +3,9 @@ package com.wimdeblauwe.examples.spendleaf.infrastructure.demo;
 import com.wimdeblauwe.examples.spendleaf.expense.Amount;
 import com.wimdeblauwe.examples.spendleaf.expense.Expense;
 import com.wimdeblauwe.examples.spendleaf.expense.ExpenseCategory;
-import com.wimdeblauwe.examples.spendleaf.expense.ExpenseFilter;
 import com.wimdeblauwe.examples.spendleaf.expense.ExpenseStatus;
 import com.wimdeblauwe.examples.spendleaf.expense.repository.ExpenseRepository;
+import com.wimdeblauwe.examples.spendleaf.infrastructure.vo.Username;
 import com.wimdeblauwe.examples.spendleaf.project.Project;
 import com.wimdeblauwe.examples.spendleaf.project.ProjectId;
 import com.wimdeblauwe.examples.spendleaf.project.repository.ProjectRepository;
@@ -15,7 +15,6 @@ import org.slf4j.LoggerFactory;
 import org.springframework.boot.ApplicationArguments;
 import org.springframework.boot.ApplicationRunner;
 import org.springframework.context.annotation.Profile;
-import org.springframework.data.domain.PageRequest;
 import org.springframework.stereotype.Component;
 
 import java.math.BigDecimal;
@@ -32,6 +31,10 @@ class DemoDataSeeder implements ApplicationRunner {
     private static final Logger LOGGER = LoggerFactory.getLogger(DemoDataSeeder.class);
     private static final int NUMBER_OF_EXPENSES = 120;
     private static final List<String> PROJECTS = List.of("Atlas", "Borealis", "Cygnus", "Draco");
+    // The users of the SecurityConfiguration
+    private static final List<Username> OWNERS = List.of(new Username("alice"),
+                                                         new Username("bob"),
+                                                         new Username("carol"));
 
     private final ExpenseRepository repository;
     private final ProjectRepository projectRepository;
@@ -45,7 +48,7 @@ class DemoDataSeeder implements ApplicationRunner {
 
     @Override
     public void run(ApplicationArguments args) {
-        if (!repository.findAll(ExpenseFilter.none(), PageRequest.of(0, 1)).isEmpty()) {
+        if (repository.count() > 0) {
             return;
         }
 
@@ -70,6 +73,7 @@ class DemoDataSeeder implements ApplicationRunner {
         ExpenseCategory category = faker.options().option(ExpenseCategory.class);
         boolean forProject = category != ExpenseCategory.TRAINING && faker.bool().bool();
         Expense expense = new Expense(repository.nextId(),
+                                      faker.options().nextElement(OWNERS),
                                       description(category),
                                       amount(category),
                                       LocalDate.now().minusDays(faker.number().numberBetween(0, 180)),

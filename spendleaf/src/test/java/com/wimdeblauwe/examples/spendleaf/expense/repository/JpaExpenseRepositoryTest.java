@@ -27,6 +27,8 @@ import java.util.Map;
 import java.util.UUID;
 
 import static com.wimdeblauwe.examples.spendleaf.expense.ExpenseMother.expense;
+import static com.wimdeblauwe.examples.spendleaf.expense.ExpenseMother.ALICE;
+import static com.wimdeblauwe.examples.spendleaf.expense.ExpenseMother.BOB;
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.api.Assertions.assertThatExceptionOfType;
 
@@ -48,6 +50,7 @@ class JpaExpenseRepositoryTest {
         ExpenseId id = repository.nextId();
         repository.save(expense()
                                 .id(id)
+                                .owner(BOB)
                                 .description("Hotel Ghent, 2 nights")
                                 .amount(Amount.ofEuros("238.00"))
                                 .date(LocalDate.of(2026, 11, 10))
@@ -61,6 +64,7 @@ class JpaExpenseRepositoryTest {
 
         Map<String, Object> row = jdbcClient.sql("SELECT * FROM expense").query().singleRow();
         assertThat(row.get("id")).isEqualTo(id.getId());
+        assertThat(row.get("owner")).isEqualTo("bob");
         assertThat(row.get("description")).isEqualTo("Hotel Ghent, 2 nights");
         assertThat(row.get("amount")).isEqualTo(new BigDecimal("238.00"));
         assertThat(row.get("date")).isEqualTo(java.sql.Date.valueOf(LocalDate.of(2026, 11, 10)));
@@ -80,6 +84,7 @@ class JpaExpenseRepositoryTest {
 
         Expense expense = repository.getById(id);
         assertThat(expense.getId()).isEqualTo(id);
+        assertThat(expense.getOwner()).isEqualTo(ALICE);
         assertThat(expense.getAmount()).isEqualTo(Amount.ofEuros("42.50"));
         assertThat(expense.getStatus()).isEqualTo(ExpenseStatus.DRAFT);
     }
@@ -90,6 +95,31 @@ class JpaExpenseRepositoryTest {
 
         assertThatExceptionOfType(ExpenseNotFoundException.class)
                 .isThrownBy(() -> repository.getById(id));
+    }
+
+    @Test
+    void testGetByIdAndOwner() {
+        ExpenseId id = repository.nextId();
+        repository.save(expense().id(id).owner(ALICE).build());
+        entityManager.flush();
+        entityManager.clear();
+
+        assertThat(repository.getByIdAndOwner(id, ALICE).getId()).isEqualTo(id);
+        assertThatExceptionOfType(ExpenseNotFoundException.class)
+                .isThrownBy(() -> repository.getByIdAndOwner(id, BOB));
+    }
+
+    @Test
+    void testFindAll_onlyExpensesOfTheOwner() {
+        saveExpense(expense().description("Taxi of Alice").owner(ALICE));
+        saveExpense(expense().description("Taxi of Bob").owner(BOB));
+        entityManager.flush();
+        entityManager.clear();
+
+        assertThat(repository.findAll(BOB, ExpenseFilter.none(), PageRequest.of(0, 10)).getContent())
+                .extracting(Expense::getDescription)
+                .containsExactly("Taxi of Bob");
+        assertThat(repository.count()).isEqualTo(2);
     }
 
     @Test
@@ -116,7 +146,7 @@ class JpaExpenseRepositoryTest {
         entityManager.flush();
         entityManager.clear();
 
-        Page<Expense> page = repository.findAll(ExpenseFilter.none(), PageRequest.of(0, 2, Sort.by("amount").descending()));
+        Page<Expense> page = repository.findAll(ALICE, ExpenseFilter.none(), PageRequest.of(0, 2, Sort.by("amount").descending()));
 
         assertThat(page.getTotalElements()).isEqualTo(3);
         assertThat(page.getTotalPages()).isEqualTo(2);
@@ -138,7 +168,7 @@ class JpaExpenseRepositoryTest {
         entityManager.flush();
         entityManager.clear();
 
-        Page<Expense> page = repository.findAll(ExpenseFilter.none(), PageRequest.of(0, 10, Sort.by("project")));
+        Page<Expense> page = repository.findAll(ALICE, ExpenseFilter.none(), PageRequest.of(0, 10, Sort.by("project")));
 
         assertThat(page.getTotalElements()).isEqualTo(4);
         assertThat(page.getContent())
@@ -150,7 +180,7 @@ class JpaExpenseRepositoryTest {
     void testFindAll_sortedByProjectNameKeepsTheRequestedSort() {
         Sort sort = Sort.by("project").descending();
 
-        Page<Expense> page = repository.findAll(ExpenseFilter.none(), PageRequest.of(0, 10, sort));
+        Page<Expense> page = repository.findAll(ALICE, ExpenseFilter.none(), PageRequest.of(0, 10, sort));
 
         assertThat(page.getSort()).isEqualTo(sort);
     }
@@ -165,7 +195,7 @@ class JpaExpenseRepositoryTest {
         entityManager.flush();
         entityManager.clear();
 
-        Page<Expense> page = repository.findAll(ExpenseFilter.none(), PageRequest.of(0, 10, Sort.by("project").descending()));
+        Page<Expense> page = repository.findAll(ALICE, ExpenseFilter.none(), PageRequest.of(0, 10, Sort.by("project").descending()));
 
         assertThat(page.getContent())
                 .extracting(Expense::getDescription)
@@ -259,7 +289,7 @@ class JpaExpenseRepositoryTest {
         entityManager.flush();
         entityManager.clear();
 
-        Page<Expense> page = repository.findAll(new ExpenseFilter("taxi", ExpenseCategory.TRAVEL, null, null, null),
+        Page<Expense> page = repository.findAll(ALICE, new ExpenseFilter("taxi", ExpenseCategory.TRAVEL, null, null, null),
                                                 PageRequest.of(1, 2, Sort.by("description")));
 
         assertThat(page.getTotalElements()).isEqualTo(5);
@@ -280,7 +310,7 @@ class JpaExpenseRepositoryTest {
     private List<String> descriptions(ExpenseFilter filter) {
         entityManager.flush();
         entityManager.clear();
-        return repository.findAll(filter, PageRequest.of(0, 50)).getContent().stream()
+        return repository.findAll(ALICE, filter, PageRequest.of(0, 50)).getContent().stream()
                 .map(Expense::getDescription)
                 .toList();
     }

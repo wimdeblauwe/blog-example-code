@@ -4,6 +4,7 @@ import com.wimdeblauwe.examples.spendleaf.expense.Expense;
 import com.wimdeblauwe.examples.spendleaf.expense.ExpenseId;
 import com.wimdeblauwe.examples.spendleaf.expense.repository.ExpenseRepository;
 import com.wimdeblauwe.examples.spendleaf.infrastructure.stereotype.UseCase;
+import com.wimdeblauwe.examples.spendleaf.infrastructure.vo.Username;
 
 @UseCase(readOnly = true)
 public class GetExpense {
@@ -13,7 +14,7 @@ public class GetExpense {
         this.repository = repository;
     }
 
-    public Expense execute(ExpenseId id) {
-        return repository.getById(id);
+    public Expense execute(Username owner, ExpenseId id) {
+        return repository.getByIdAndOwner(id, owner);
     }
 }

@@ -15,9 +15,12 @@
     <tr th:fragment="row" th:id="|expense-${expense.id.asString()}|"
         th:attr="hx-swap-oob=${oob == true ? 'true' : null}">
         <td>
-            <a th:href="@{/expenses/{id}(id=${expense.id.asString()})}" th:text="${expense.description}"
+            <a th:if="${expense.draft}"
+               th:href="@{/expenses/{id}(id=${expense.id.asString()})}" th:text="${expense.description}"
                hx:get="@{/expenses/{id}(id=${expense.id.asString()})}" hx-target="#expense-edit-body"
                class="font-medium hover:underline">Hotel Ghent, 2 nights</a>
+            <span th:unless="${expense.draft}" th:text="${expense.description}"
+                  class="font-medium">Hotel Ghent, 2 nights</span>
         </td>
         <td th:text="${#temporals.format(expense.date, 'd MMM yyyy')}">10 Nov 2026</td>
         <td th:text="#{|ExpenseCategory.${expense.category}|}">Travel</td>
@@ -35,13 +38,18 @@
                     <sl:icon name="ellipsis"/>
                 </sl:dropdown-menu-trigger>
                 <sl:dropdown-menu-content align="end">
-                    <sl:dropdown-menu-item as="a" th:href="@{/expenses/{id}(id=${expense.id.asString()})}"
+                    <sl:dropdown-menu-item as="a" th:disabled="${!expense.draft}"
+                                           th:href="@{/expenses/{id}(id=${expense.id.asString()})}"
                                            hx:get="@{/expenses/{id}(id=${expense.id.asString()})}"
                                            hx-target="#expense-edit-body">
                         <sl:icon name="pencil"/>Edit
                     </sl:dropdown-menu-item>
+                    <sl:dropdown-menu-item th:disabled="${!expense.draft}"
+                                           hx:post="@{/expenses/{id}/submit(id=${expense.id.asString()})}">
+                        <sl:icon name="send"/>Submit
+                    </sl:dropdown-menu-item>
                     <sl:dropdown-menu-separator/>
-                    <sl:dropdown-menu-item variant="destructive"
+                    <sl:dropdown-menu-item variant="destructive" th:disabled="${!expense.draft}"
                                            hx:get="@{/expenses/{id}/delete(id=${expense.id.asString()})}"
                                            hx-target="#modal-root">
                         <sl:icon name="trash-2"/>Delete

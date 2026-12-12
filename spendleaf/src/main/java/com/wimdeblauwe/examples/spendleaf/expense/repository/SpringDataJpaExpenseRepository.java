@@ -4,6 +4,7 @@ import com.wimdeblauwe.examples.spendleaf.expense.Expense;
 import com.wimdeblauwe.examples.spendleaf.expense.ExpenseCategory;
 import com.wimdeblauwe.examples.spendleaf.expense.ExpenseId;
 import com.wimdeblauwe.examples.spendleaf.expense.ExpenseStatus;
+import com.wimdeblauwe.examples.spendleaf.infrastructure.vo.Username;
 import org.jspecify.annotations.Nullable;
 import org.springframework.data.domain.Page;
 import org.springframework.data.domain.Pageable;
@@ -12,9 +13,12 @@ import org.springframework.data.repository.CrudRepository;
 import org.springframework.data.repository.PagingAndSortingRepository;
 
 import java.time.LocalDate;
+import java.util.Optional;
 
 interface SpringDataJpaExpenseRepository extends CrudRepository<Expense, ExpenseId>,
         PagingAndSortingRepository<Expense, ExpenseId> {
+
+    Optional<Expense> findByIdAndOwner(ExpenseId id, Username owner);
 
     /**
      * Shared by the query and its count query, so the total number of expenses matches the filter.
@@ -22,7 +26,8 @@ interface SpringDataJpaExpenseRepository extends CrudRepository<Expense, Expense
      */
     String FROM_WHERE = """
             from Expense e left join Project p on p.id = e.project
-            where (:pattern is null
+            where e.owner = :owner
+              and (:pattern is null
                    or lower(e.description) like :pattern escape '\\'
                    or lower(p.name) like :pattern escape '\\')
               and (:category is null or e.category = :category)
@@ -39,7 +44,8 @@ interface SpringDataJpaExpenseRepository extends CrudRepository<Expense, Expense
      */
     @Query(value = "select e " + FROM_WHERE,
             countQuery = "select count(e) " + FROM_WHERE)
-    Page<Expense> findAllWithProject(@Nullable String pattern,
+    Page<Expense> findAllWithProject(Username owner,
+                                     @Nullable String pattern,
                                      @Nullable ExpenseCategory category,
                                      @Nullable ExpenseStatus status,
                                      @Nullable LocalDate from,

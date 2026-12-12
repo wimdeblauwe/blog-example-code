@@ -4,6 +4,7 @@ import com.wimdeblauwe.examples.spendleaf.expense.Expense;
 import com.wimdeblauwe.examples.spendleaf.expense.ExpenseFilter;
 import com.wimdeblauwe.examples.spendleaf.expense.ExpenseId;
 import com.wimdeblauwe.examples.spendleaf.expense.ExpenseNotFoundException;
+import com.wimdeblauwe.examples.spendleaf.infrastructure.vo.Username;
 import org.jspecify.annotations.Nullable;
 import org.springframework.data.domain.Page;
 import org.springframework.data.domain.PageImpl;
@@ -40,8 +41,15 @@ class JpaExpenseRepository implements ExpenseRepository {
     }
 
     @Override
-    public Page<Expense> findAll(ExpenseFilter filter, Pageable pageable) {
-        Page<Expense> page = repository.findAllWithProject(likePattern(filter.text()),
+    public Expense getByIdAndOwner(ExpenseId id, Username owner) {
+        return repository.findByIdAndOwner(id, owner)
+                .orElseThrow(() -> new ExpenseNotFoundException(id));
+    }
+
+    @Override
+    public Page<Expense> findAll(Username owner, ExpenseFilter filter, Pageable pageable) {
+        Page<Expense> page = repository.findAllWithProject(owner,
+                                                           likePattern(filter.text()),
                                                            filter.category(),
                                                            filter.status(),
                                                            filter.from(),
@@ -50,6 +58,11 @@ class JpaExpenseRepository implements ExpenseRepository {
                                                                           sortProjectByName(pageable.getSort())));
         // Return the page with the sort that was asked for, so the table still sees it sorted on "project"
         return new PageImpl<>(page.getContent(), pageable, page.getTotalElements());
+    }
+
+    @Override
+    public long count() {
+        return repository.count();
     }
 
     @Override

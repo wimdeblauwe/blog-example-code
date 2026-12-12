@@ -1,0 +1,54 @@
+<!DOCTYPE html>
+<html lang="en" xmlns:th="http://www.thymeleaf.org" xmlns:sl="https://shadleaf.dev/sl">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1">
+    <title>Sign in - Spendleaf</title>
+    <th:block th:replace="~{layout/main :: assets}"></th:block>
+</head>
+<body>
+<main class="grid min-h-svh place-items-center p-4">
+    <div class="flex w-full max-w-sm flex-col gap-6">
+        <div class="flex items-center justify-center gap-2 font-semibold">
+            <span class="grid size-8 place-items-center rounded-md bg-primary text-primary-foreground">
+                <sl:icon name="leaf" size="16"/>
+            </span>
+            Spendleaf
+        </div>
+        <sl:card>
+            <sl:card-header>
+                <sl:card-title level="1">Sign in</sl:card-title>
+            </sl:card-header>
+            <sl:card-content>
+                <form method="post" th:action="@{/login}">
+                    <sl:field-group>
+                        <sl:alert variant="destructive" th:if="${param.error}">
+                            <sl:icon name="circle-alert"/>
+                            <sl:alert-title>Sign in failed</sl:alert-title>
+                            <sl:alert-description>The username or password is not correct.</sl:alert-description>
+                        </sl:alert>
+                        <sl:alert th:if="${param.logout}">
+                            <sl:icon name="circle-check"/>
+                            <sl:alert-title>You are signed out</sl:alert-title>
+                        </sl:alert>
+                        <sl:field for="username">
+                            <sl:field-label>Username</sl:field-label>
+                            <sl:input name="username" autocomplete="username" required autofocus/>
+                        </sl:field>
+                        <sl:field for="password">
+                            <sl:field-label>Password</sl:field-label>
+                            <sl:input type="password" name="password" autocomplete="current-password" required/>
+                        </sl:field>
+                        <sl:button type="submit">Sign in</sl:button>
+                    </sl:field-group>
+                </form>
+            </sl:card-content>
+        </sl:card>
+        <p class="text-center text-sm text-muted-foreground">
+            Demo users: <strong>alice</strong> and <strong>bob</strong> are employees,
+            <strong>carol</strong> is a manager. The password is the same as the username.
+        </p>
+    </div>
+</main>
+</body>
+</html>

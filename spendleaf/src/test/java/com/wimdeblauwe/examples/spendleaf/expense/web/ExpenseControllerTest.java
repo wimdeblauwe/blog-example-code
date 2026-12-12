@@ -5,6 +5,7 @@ import com.wimdeblauwe.examples.spendleaf.expense.Expense;
 import com.wimdeblauwe.examples.spendleaf.expense.ExpenseCategory;
 import com.wimdeblauwe.examples.spendleaf.expense.ExpenseFilter;
 import com.wimdeblauwe.examples.spendleaf.expense.ExpenseId;
+import com.wimdeblauwe.examples.spendleaf.expense.ExpenseStatus;
 import com.wimdeblauwe.examples.spendleaf.expense.repository.ExpenseRepository;
 import com.wimdeblauwe.examples.spendleaf.expense.repository.InMemoryExpenseRepository;
 import com.wimdeblauwe.examples.spendleaf.expense.usecase.CreateExpense;
@@ -12,6 +13,7 @@ import com.wimdeblauwe.examples.spendleaf.expense.usecase.DeleteExpense;
 import com.wimdeblauwe.examples.spendleaf.expense.usecase.EditExpense;
 import com.wimdeblauwe.examples.spendleaf.expense.usecase.GetExpense;
 import com.wimdeblauwe.examples.spendleaf.expense.usecase.GetExpenses;
+import com.wimdeblauwe.examples.spendleaf.expense.usecase.SubmitExpense;
 import com.wimdeblauwe.examples.spendleaf.project.Project;
 import com.wimdeblauwe.examples.spendleaf.project.ProjectId;
 import com.wimdeblauwe.examples.spendleaf.project.repository.InMemoryProjectRepository;
@@ -32,6 +34,7 @@ import org.springframework.boot.webmvc.test.autoconfigure.WebMvcTest;
 import org.springframework.context.annotation.Bean;
 import org.springframework.data.domain.PageRequest;
 import org.springframework.mock.web.MockHttpServletResponse;
+import org.springframework.security.test.context.support.WithMockUser;
 import org.springframework.test.web.servlet.MockMvc;
 
 import java.time.LocalDate;
@@ -39,11 +42,14 @@ import java.util.List;
 import java.util.UUID;
 
 import static com.wimdeblauwe.examples.spendleaf.expense.ExpenseMother.expense;
+import static com.wimdeblauwe.examples.spendleaf.expense.ExpenseMother.ALICE;
+import static com.wimdeblauwe.examples.spendleaf.expense.ExpenseMother.BOB;
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.api.Assertions.tuple;
 import static org.hamcrest.Matchers.containsString;
 import static org.hamcrest.Matchers.equalTo;
 import static org.hamcrest.Matchers.hasProperty;
+import static org.springframework.security.test.web.servlet.request.SecurityMockMvcRequestPostProcessors.csrf;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.get;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.post;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.flash;
@@ -54,6 +60,7 @@ import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.view;
 
 @WebMvcTest(ExpenseController.class)
+@WithMockUser(username = "alice") // the default owner of ExpenseMother
 class ExpenseControllerTest {
 
     @Autowired
@@ -98,7 +105,7 @@ class ExpenseControllerTest {
         assertThat(row.getCell(3).asNormalizedText()).isEqualTo("—");
         assertThat(row.getCell(4).asNormalizedText()).isEqualTo("€238.00");
         assertThat(row.getCell(5).asNormalizedText()).isEqualTo("Draft");
-        assertThat(row.getCell(5).getFirstElementChild().getAttribute("data-variant")).isEqualTo("outline");
+        assertThat(row.getCell(5).<HtmlElement>querySelector("[data-variant]").getAttribute("data-variant")).isEqualTo("outline");
         assertThat(page.getElementById("no-expenses")).isNull();
     }
 
@@ -130,9 +137,41 @@ class ExpenseControllerTest {
         assertThat(menu.getElementsByTagName("button"))
                 .extracting(DomNode::asNormalizedText,
                             element -> element.getAttribute("hx-get"),
+                            element -> element.getAttribute("hx-post"),
                             element -> element.getAttribute("hx-target"))
-                .containsExactly(tuple("Delete", "/expenses/" + id.asString() + "/delete", "#modal-root"));
+                .containsExactly(tuple("Submit", "", "/expenses/" + id.asString() + "/submit", ""),
+                                 tuple("Delete", "/expenses/" + id.asString() + "/delete", "", "#modal-root"));
         assertThat(page.getElementById("modal-root")).isNotNull();
+    }
+
+    @Test
+    void testIndex_onlyExpensesOfTheSignedInUser() throws Exception {
+        saveExpense("Taxi", LocalDate.of(2026, 11, 1), "10.00");
+        repository.save(expense().id(repository.nextId()).owner(BOB).description("Hotel of Bob").build());
+
+        HtmlPage page = webClient.getPage("/expenses");
+
+        assertThat(descriptions(page)).containsExactly("Taxi");
+    }
+
+    @Test
+    void testIndex_submittedExpenseCanNoLongerBeChanged() throws Exception {
+        ExpenseId id = repository.nextId();
+        repository.save(expense().id(id).status(ExpenseStatus.SUBMITTED).build());
+
+        HtmlPage page = webClient.getPage("/expenses");
+
+        HtmlTable table = page.getHtmlElementById("expenses-table");
+        assertThat(table.getRow(1).getCell(0).getElementsByTagName("a")).isEmpty();
+        HtmlElement menu = page.getHtmlElementById("expense-%s-actions".formatted(id.asString()));
+        assertThat(menu.getElementsByTagName("a"))
+                .extracting(DomNode::asNormalizedText,
+                            element -> element.getAttribute("aria-disabled"),
+                            element -> element.hasAttribute("href"))
+                .containsExactly(tuple("Edit", "true", false));
+        assertThat(menu.getElementsByTagName("button"))
+                .extracting(DomNode::asNormalizedText, element -> element.hasAttribute("disabled"))
+                .containsExactly(tuple("Submit", true), tuple("Delete", true));
     }
 
     @Test
@@ -357,7 +396,7 @@ class ExpenseControllerTest {
         ProjectId projectId = projectRepository.nextId();
         projectRepository.save(new Project(projectId, "Atlas"));
 
-        mockMvc.perform(post("/expenses/create")
+        mockMvc.perform(post("/expenses/create").with(csrf())
                                 .param("description", "  Hotel Ghent, 2 nights  ")
                                 .param("amount", "238.5")
                                 .param("date", "2026-11-10")
@@ -370,7 +409,7 @@ class ExpenseControllerTest {
                 .andExpect(flash().attribute("toasts", List.of(
                         Toast.success("Expense created").withDescription("Hotel Ghent, 2 nights"))));
 
-        Expense expense = repository.findAll(ExpenseFilter.none(), PageRequest.of(0, 10)).getContent().getFirst();
+        Expense expense = repository.findAll(ALICE, ExpenseFilter.none(), PageRequest.of(0, 10)).getContent().getFirst();
         assertThat(expense.getDescription()).isEqualTo("Hotel Ghent, 2 nights");
         assertThat(expense.getAmount()).isEqualTo(Amount.ofEuros("238.50"));
         assertThat(expense.getDate()).isEqualTo(LocalDate.of(2026, 11, 10));
@@ -382,7 +421,7 @@ class ExpenseControllerTest {
 
     @Test
     void testCreateExpense_withoutProject() throws Exception {
-        mockMvc.perform(post("/expenses/create")
+        mockMvc.perform(post("/expenses/create").with(csrf())
                                 .param("description", "Book")
                                 .param("amount", "35")
                                 .param("date", "2026-11-10")
@@ -390,14 +429,14 @@ class ExpenseControllerTest {
                                 .param("project", ""))
                 .andExpect(status().is3xxRedirection());
 
-        Expense expense = repository.findAll(ExpenseFilter.none(), PageRequest.of(0, 10)).getContent().getFirst();
+        Expense expense = repository.findAll(ALICE, ExpenseFilter.none(), PageRequest.of(0, 10)).getContent().getFirst();
         assertThat(expense.getProject()).isNull();
         assertThat(expense.isBillable()).isFalse();
     }
 
     @Test
     void testCreateExpense_validationErrors() throws Exception {
-        mockMvc.perform(post("/expenses/create")
+        mockMvc.perform(post("/expenses/create").with(csrf())
                                 .param("description", "   ")
                                 .param("amount", "abc")
                                 .param("date", LocalDate.now().plusDays(1).toString()))
@@ -408,7 +447,7 @@ class ExpenseControllerTest {
                 .andExpect(model().attributeHasFieldErrorCode("expense", "date", "PastOrPresent"))
                 .andExpect(model().attributeHasFieldErrorCode("expense", "category", "NotNull"));
 
-        assertThat(repository.findAll(ExpenseFilter.none(), PageRequest.of(0, 10)).getContent()).isEmpty();
+        assertThat(repository.findAll(ALICE, ExpenseFilter.none(), PageRequest.of(0, 10)).getContent()).isEmpty();
     }
 
     @Test
@@ -431,7 +470,7 @@ class ExpenseControllerTest {
 
     @Test
     void testCreateExpense_errorSummaryAndMessages() throws Exception {
-        String html = mockMvc.perform(post("/expenses/create").param("description", ""))
+        String html = mockMvc.perform(post("/expenses/create").with(csrf()).param("description", ""))
                 .andReturn().getResponse().getContentAsString();
 
         assertThat(html).contains("id=\"expense-errors\"")
@@ -473,11 +512,61 @@ class ExpenseControllerTest {
     }
 
     @Test
+    void testEditExpenseForm_expenseOfSomebodyElse() throws Exception {
+        ExpenseId id = repository.nextId();
+        repository.save(expense().id(id).owner(BOB).build());
+
+        mockMvc.perform(get("/expenses/" + id.asString()))
+                .andExpect(status().isNotFound());
+    }
+
+    @Test
+    void testEditExpenseForm_submittedExpense() throws Exception {
+        ExpenseId id = repository.nextId();
+        repository.save(expense().id(id).status(ExpenseStatus.SUBMITTED).build());
+
+        mockMvc.perform(get("/expenses/" + id.asString()))
+                .andExpect(status().isConflict());
+    }
+
+    @Test
+    void testSubmitExpense() throws Exception {
+        ExpenseId id = repository.nextId();
+        repository.save(expense().id(id).description("Taxi").build());
+
+        MockHttpServletResponse response = mockMvc.perform(post("/expenses/" + id.asString() + "/submit").with(csrf())
+                                                                   .header("HX-Request", "true"))
+                .andExpect(status().isOk())
+                .andExpect(view().name("expenses/fragments :: row-oob"))
+                .andExpect(header().string("HX-Reswap", "none"))
+                .andReturn().getResponse();
+
+        assertThat(response.getHeader("HX-Trigger")).contains("\"sl-toast\"", "Expense submitted", "Taxi");
+        assertThat(response.getContentAsString().strip())
+                .startsWith("<tr id=\"expense-" + id.asString() + "\"")
+                .contains("hx-swap-oob=\"true\"")
+                .contains("Submitted")
+                .contains("id=\"expense-%s-actions-trigger\"".formatted(id.asString()));
+        assertThat(repository.getById(id).getStatus()).isEqualTo(ExpenseStatus.SUBMITTED);
+    }
+
+    @Test
+    void testSubmitExpense_expenseOfSomebodyElse() throws Exception {
+        ExpenseId id = repository.nextId();
+        repository.save(expense().id(id).owner(BOB).build());
+
+        mockMvc.perform(post("/expenses/" + id.asString() + "/submit").with(csrf())
+                                .header("HX-Request", "true"))
+                .andExpect(status().isNotFound());
+        assertThat(repository.getById(id).getStatus()).isEqualTo(ExpenseStatus.DRAFT);
+    }
+
+    @Test
     void testEditExpense() throws Exception {
         ExpenseId id = repository.nextId();
         repository.save(expense().id(id).description("Taxi").billable(true).build());
 
-        mockMvc.perform(post("/expenses/" + id.asString())
+        mockMvc.perform(post("/expenses/" + id.asString()).with(csrf())
                                 .param("description", "Taxi to the airport")
                                 .param("amount", "42.5")
                                 .param("date", "2026-11-12")
@@ -500,7 +589,7 @@ class ExpenseControllerTest {
         ExpenseId id = repository.nextId();
         repository.save(expense().id(id).description("Taxi").build());
 
-        String html = mockMvc.perform(post("/expenses/" + id.asString()).param("description", ""))
+        String html = mockMvc.perform(post("/expenses/" + id.asString()).with(csrf()).param("description", ""))
                 .andExpect(status().isOk())
                 .andExpect(view().name("expenses/edit"))
                 .andExpect(model().attributeHasFieldErrorCode("expense", "description", "NotBlank"))
@@ -562,7 +651,7 @@ class ExpenseControllerTest {
         ExpenseId id = repository.nextId();
         repository.save(expense().id(id).description("Taxi").build());
 
-        MockHttpServletResponse response = mockMvc.perform(post("/expenses/" + id.asString())
+        MockHttpServletResponse response = mockMvc.perform(post("/expenses/" + id.asString()).with(csrf())
                                                                    .header("HX-Request", "true")
                                                                    .header("HX-Target", "form#expense-sheet-form")
                                                                    .param("description", "Taxi to the airport")
@@ -591,7 +680,7 @@ class ExpenseControllerTest {
         ExpenseId id = repository.nextId();
         repository.save(expense().id(id).description("Taxi").build());
 
-        String html = mockMvc.perform(post("/expenses/" + id.asString())
+        String html = mockMvc.perform(post("/expenses/" + id.asString()).with(csrf())
                                               .header("HX-Request", "true")
                                               .header("HX-Target", "form#expense-sheet-form")
                                               .param("description", ""))
@@ -649,7 +738,7 @@ class ExpenseControllerTest {
         ExpenseId lunch = repository.nextId();
         repository.save(expense().id(lunch).description("Lunch").date(LocalDate.of(2026, 11, 10)).build());
 
-        MockHttpServletResponse response = mockMvc.perform(post("/expenses?sort=date,desc")
+        MockHttpServletResponse response = mockMvc.perform(post("/expenses?sort=date,desc").with(csrf())
                                                                    .header("HX-Request", "true")
                                                                    .header("HX-Target", "div#expenses-results")
                                                                    .param("delete", taxi.asString()))
@@ -667,7 +756,7 @@ class ExpenseControllerTest {
         assertThat(response.getContentAsString())
                 .contains("aria-label=\"Actions for Lunch\" autofocus=\"autofocus\"")
                 .containsOnlyOnce(" autofocus=");
-        assertThat(repository.findAll(ExpenseFilter.none(), PageRequest.of(0, 10)))
+        assertThat(repository.findAll(ALICE, ExpenseFilter.none(), PageRequest.of(0, 10)))
                 .extracting(Expense::getId)
                 .containsExactly(hotel, lunch);
     }
@@ -679,7 +768,7 @@ class ExpenseControllerTest {
         ExpenseId taxi = repository.nextId();
         repository.save(expense().id(taxi).description("Taxi").date(LocalDate.of(2026, 11, 11)).build());
 
-        mockMvc.perform(post("/expenses")
+        mockMvc.perform(post("/expenses").with(csrf())
                                 .header("HX-Request", "true")
                                 .header("HX-Target", "div#expenses-results")
                                 .param("delete", taxi.asString()))
@@ -695,7 +784,7 @@ class ExpenseControllerTest {
         ExpenseId oldest = repository.nextId();
         repository.save(expense().id(oldest).description("Oldest").date(LocalDate.of(2026, 11, 1)).build());
 
-        mockMvc.perform(post("/expenses?sort=date,desc&page=1")
+        mockMvc.perform(post("/expenses?sort=date,desc&page=1").with(csrf())
                                 .header("HX-Request", "true")
                                 .header("HX-Target", "div#expenses-results")
                                 .param("delete", oldest.asString()))
@@ -710,7 +799,7 @@ class ExpenseControllerTest {
         ExpenseId id = repository.nextId();
         repository.save(expense().id(id).build());
 
-        String html = mockMvc.perform(post("/expenses")
+        String html = mockMvc.perform(post("/expenses").with(csrf())
                                               .header("HX-Request", "true")
                                               .header("HX-Target", "div#expenses-results")
                                               .param("delete", id.asString()))
@@ -734,7 +823,7 @@ class ExpenseControllerTest {
         repository.save(expense().id(taxi).description("Taxi").build());
         repository.save(expense().id(repository.nextId()).description("Hotel").build());
 
-        mockMvc.perform(post("/expenses?q=taxi")
+        mockMvc.perform(post("/expenses?q=taxi").with(csrf())
                                 .header("HX-Request", "true")
                                 .header("HX-Target", "div#expenses-results")
                                 .param("delete", taxi.asString()))
@@ -801,6 +890,11 @@ class ExpenseControllerTest {
         @Bean
         DeleteExpense deleteExpense(ExpenseRepository expenseRepository) {
             return new DeleteExpense(expenseRepository);
+        }
+
+        @Bean
+        SubmitExpense submitExpense(ExpenseRepository expenseRepository) {
+            return new SubmitExpense(expenseRepository);
         }
 
         @Bean

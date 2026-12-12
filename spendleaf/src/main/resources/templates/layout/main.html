@@ -1,18 +1,21 @@
 <!DOCTYPE html>
 <html lang="en" xmlns:th="http://www.thymeleaf.org" xmlns:sl="https://shadleaf.dev/sl"
+      xmlns:sec="http://www.thymeleaf.org/extras/spring-security"
       th:fragment="layout(pageTitle, breadcrumb, actions, content)">
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1">
     <title th:text="|${pageTitle} - Spendleaf|">Spendleaf</title>
-    <th:block th:replace="~{sl/layout :: theme-script}"></th:block>
-    <th:block th:replace="~{sl/layout :: assets}"></th:block>
-    <vite:client></vite:client>
-    <vite:vite>
-        <vite:entry value="/css/application.css"></vite:entry>
-        <vite:entry value="/js/application.js"></vite:entry>
-    </vite:vite>
-    <script defer th:src="@{/webjars/htmx.org/dist/htmx.min.js}"></script>
+    <th:block th:fragment="assets">
+        <th:block th:replace="~{sl/layout :: theme-script}"></th:block>
+        <th:block th:replace="~{sl/layout :: assets}"></th:block>
+        <vite:client></vite:client>
+        <vite:vite>
+            <vite:entry value="/css/application.css"></vite:entry>
+            <vite:entry value="/js/application.js"></vite:entry>
+        </vite:vite>
+        <script defer th:src="@{/webjars/htmx.org/dist/htmx.min.js}"></script>
+    </th:block>
 </head>
 <body hx-boost:inherited="true">
 <sl:skip-link/>
@@ -54,7 +57,7 @@
                     </sl:sidebar-menu>
                 </sl:sidebar-group-content>
             </sl:sidebar-group>
-            <sl:sidebar-group id="nav-manage">
+            <sl:sidebar-group id="nav-manage" sec:authorize="hasRole('MANAGER')">
                 <sl:sidebar-group-label>Manage</sl:sidebar-group-label>
                 <sl:sidebar-group-content>
                     <sl:sidebar-menu>
@@ -68,6 +71,9 @@
                 </sl:sidebar-group-content>
             </sl:sidebar-group>
         </sl:sidebar-content>
+        <sl:sidebar-footer>
+            <sl:user-menu/>
+        </sl:sidebar-footer>
     </sl:sidebar>
     <sl:sidebar-inset>
         <sl:site-header>

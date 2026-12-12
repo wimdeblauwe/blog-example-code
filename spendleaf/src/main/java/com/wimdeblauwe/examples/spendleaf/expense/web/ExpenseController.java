@@ -10,9 +10,11 @@ import com.wimdeblauwe.examples.spendleaf.expense.usecase.DeleteExpense;
 import com.wimdeblauwe.examples.spendleaf.expense.usecase.EditExpense;
 import com.wimdeblauwe.examples.spendleaf.expense.usecase.GetExpense;
 import com.wimdeblauwe.examples.spendleaf.expense.usecase.GetExpenses;
+import com.wimdeblauwe.examples.spendleaf.expense.usecase.SubmitExpense;
 import com.wimdeblauwe.examples.spendleaf.infrastructure.web.EditMode;
 import com.wimdeblauwe.examples.spendleaf.infrastructure.web.IdAndName;
 import com.wimdeblauwe.examples.spendleaf.infrastructure.web.IdAndNameCollection;
+import com.wimdeblauwe.examples.spendleaf.infrastructure.vo.Username;
 import com.wimdeblauwe.examples.spendleaf.project.usecase.GetProjects;
 import io.github.wimdeblauwe.htmx.spring.boot.mvc.HtmxRequest;
 import io.github.wimdeblauwe.htmx.spring.boot.mvc.HtmxResponse;
@@ -41,6 +43,7 @@ import org.springframework.web.servlet.mvc.support.RedirectAttributes;
 import org.springframework.web.servlet.support.ServletUriComponentsBuilder;
 import org.springframework.web.util.UriComponentsBuilder;
 
+import java.security.Principal;
 import java.util.List;
 import java.util.Map;
 import java.util.Set;
@@ -57,6 +60,7 @@ class ExpenseController {
     private final CreateExpense createExpense;
     private final EditExpense editExpense;
     private final DeleteExpense deleteExpense;
+    private final SubmitExpense submitExpense;
     private final GetProjects getProjects;
 
     ExpenseController(GetExpenses getExpenses,
@@ -64,12 +68,14 @@ class ExpenseController {
                       CreateExpense createExpense,
                       EditExpense editExpense,
                       DeleteExpense deleteExpense,
+                      SubmitExpense submitExpense,
                       GetProjects getProjects) {
         this.getExpenses = getExpenses;
         this.getExpense = getExpense;
         this.createExpense = createExpense;
         this.editExpense = editExpense;
         this.deleteExpense = deleteExpense;
+        this.submitExpense = submitExpense;
         this.getProjects = getProjects;
     }
 
@@ -108,6 +114,7 @@ class ExpenseController {
     @GetMapping
     public String index(@ModelAttribute("search") ExpenseSearchFormData search,
                         @SortDefault(sort = "date", direction = Sort.Direction.DESC) Pageable pageable,
+                        Principal principal,
                         HtmxRequest htmxRequest,
                         Model model) {
         if (!isSortable(pageable.getSort())) {
@@ -117,7 +124,7 @@ class ExpenseController {
                     .build()
                     .toUriString();
         }
-        model.addAttribute("page", getExpenses.execute(search.toFilter(), withStableOrder(pageable)));
+        model.addAttribute("page", getExpenses.execute(Username.of(principal), search.toFilter(), withStableOrder(pageable)));
         return wantsResults(htmxRequest) ? "expenses/index :: results" : "expenses/index";
     }
 
@@ -131,6 +138,7 @@ class ExpenseController {
     @PostMapping("/create")
     public String doCreateExpense(@Valid @ModelAttribute("expense") CreateExpenseFormData formData,
                                   BindingResult bindingResult,
+                                  Principal principal,
                                   Model model,
                                   RedirectAttributes redirectAttributes) {
         if (bindingResult.hasErrors()) {
@@ -138,15 +146,16 @@ class ExpenseController {
             return "expenses/edit";
         }
 
-        Expense expense = createExpense.execute(formData.toParameters());
+        Expense expense = createExpense.execute(Username.of(principal), formData.toParameters());
         redirectAttributes.addFlashAttribute("toasts", List.of(
                 Toast.success("Expense created").withDescription(expense.getDescription())));
         return "redirect:/expenses";
     }
 
     @GetMapping("/{id}")
-    public String editExpenseForm(@PathVariable UUID id, HtmxRequest htmxRequest, Model model) {
-        Expense expense = getExpense.execute(new ExpenseId(id));
+    public String editExpenseForm(@PathVariable UUID id, Principal principal, HtmxRequest htmxRequest, Model model) {
+        Expense expense = getExpense.execute(Username.of(principal), new ExpenseId(id));
+        expense.validateIsDraft();
         model.addAttribute("expense", EditExpenseFormData.fromExpense(expense));
         model.addAttribute("editMode", EditMode.UPDATE);
         if (targets(htmxRequest, "expense-edit-body")) {
@@ -159,6 +168,7 @@ class ExpenseController {
     public String doEditExpense(@PathVariable UUID id,
                                 @Valid @ModelAttribute("expense") EditExpenseFormData formData,
                                 BindingResult bindingResult,
+                                Principal principal,
                                 HtmxRequest htmxRequest,
                                 HtmxResponse htmxResponse,
                                 Model model,
@@ -172,7 +182,7 @@ class ExpenseController {
             return "expenses/edit";
         }
 
-        Expense expense = editExpense.execute(new ExpenseId(id), formData.toParameters());
+        Expense expense = editExpense.execute(Username.of(principal), new ExpenseId(id), formData.toParameters());
         Toast toast = Toast.success("Expense updated").withDescription(expense.getDescription());
         if (fromSheet) {
             htmxResponse.addTrigger("sl-dialog-close");
@@ -186,25 +196,41 @@ class ExpenseController {
     }
 
     @GetMapping("/{id}/delete")
-    public String deleteExpenseDialog(@PathVariable UUID id, HtmxRequest htmxRequest, Model model) {
-        model.addAttribute("expense", getExpense.execute(new ExpenseId(id)));
+    public String deleteExpenseDialog(@PathVariable UUID id, Principal principal, HtmxRequest htmxRequest, Model model) {
+        Expense expense = getExpense.execute(Username.of(principal), new ExpenseId(id));
+        expense.validateIsDraft();
+        model.addAttribute("expense", expense);
         model.addAttribute("pageUrl", pageUrl(htmxRequest));
         return "expenses/fragments :: delete-dialog";
+    }
+
+    @PostMapping("/{id}/submit")
+    public String doSubmitExpense(@PathVariable UUID id,
+                                  Principal principal,
+                                  HtmxResponse htmxResponse,
+                                  Model model) {
+        Expense expense = submitExpense.execute(Username.of(principal), new ExpenseId(id));
+        htmxResponse.addTrigger("sl-toast", Toast.success("Expense submitted").withDescription(expense.getDescription()));
+        htmxResponse.setReswap(HtmxReswap.none());
+        model.addAttribute("updatedExpense", expense);
+        return "expenses/fragments :: row-oob";
     }
 
     @PostMapping(params = "delete")
     public String doDeleteExpense(@RequestParam("delete") UUID id,
                                   @ModelAttribute("search") ExpenseSearchFormData search,
                                   @SortDefault(sort = "date", direction = Sort.Direction.DESC) Pageable pageable,
+                                  Principal principal,
                                   HtmxResponse htmxResponse,
                                   Model model) {
+        Username owner = Username.of(principal);
         ExpenseFilter filter = search.toFilter();
-        List<Expense> before = getExpenses.execute(filter, withStableOrder(pageable)).getContent();
-        Expense expense = deleteExpense.execute(new ExpenseId(id));
-        Page<Expense> page = getExpenses.execute(filter, withStableOrder(pageable));
+        List<Expense> before = getExpenses.execute(owner, filter, withStableOrder(pageable)).getContent();
+        Expense expense = deleteExpense.execute(owner, new ExpenseId(id));
+        Page<Expense> page = getExpenses.execute(owner, filter, withStableOrder(pageable));
         if (page.isEmpty() && page.getNumber() > 0) {
             // The deleted expense was the only one on the last page: show the page before it
-            page = getExpenses.execute(filter, withStableOrder(pageable.withPage(Math.max(page.getTotalPages() - 1, 0))));
+            page = getExpenses.execute(owner, filter, withStableOrder(pageable.withPage(Math.max(page.getTotalPages() - 1, 0))));
             htmxResponse.setReplaceUrl(ServletUriComponentsBuilder.fromCurrentRequest()
                                                .replaceQueryParam("page", page.getNumber())
                                                .build()

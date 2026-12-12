@@ -4,6 +4,7 @@ import com.wimdeblauwe.examples.spendleaf.expense.Expense;
 import com.wimdeblauwe.examples.spendleaf.expense.ExpenseFilter;
 import com.wimdeblauwe.examples.spendleaf.expense.ExpenseId;
 import com.wimdeblauwe.examples.spendleaf.expense.ExpenseNotFoundException;
+import com.wimdeblauwe.examples.spendleaf.infrastructure.vo.Username;
 import com.wimdeblauwe.examples.spendleaf.project.Project;
 import com.wimdeblauwe.examples.spendleaf.project.ProjectId;
 import com.wimdeblauwe.examples.spendleaf.project.repository.ProjectRepository;
@@ -70,16 +71,35 @@ public class InMemoryExpenseRepository implements ExpenseRepository {
     }
 
     @Override
-    public Page<Expense> findAll(ExpenseFilter filter, Pageable pageable) {
+    public Expense getByIdAndOwner(ExpenseId id, Username owner) {
+        Expense expense = values.get(id);
+        if (expense == null || !expense.getOwner().equals(owner)) {
+            throw new ExpenseNotFoundException(id);
+        }
+        return expense;
+    }
+
+    @Override
+    public Page<Expense> findAll(Username owner, ExpenseFilter filter, Pageable pageable) {
         List<Expense> matching = values.values().stream()
+                .filter(expense -> expense.getOwner().equals(owner))
                 .filter(expense -> matches(filter, expense))
                 .sorted(comparator(pageable.getSort()))
                 .toList();
+        return page(matching, pageable);
+    }
+
+    private static Page<Expense> page(List<Expense> matching, Pageable pageable) {
         List<Expense> content = matching.stream()
                 .skip(pageable.getOffset())
                 .limit(pageable.getPageSize())
                 .toList();
         return new PageImpl<>(content, pageable, matching.size());
+    }
+
+    @Override
+    public long count() {
+        return values.size();
     }
 
     @Override

@@ -1,0 +1,30 @@
+<html xmlns:th="http://www.thymeleaf.org" xmlns:sl="https://shadleaf.dev/sl"
+      th:replace="~{layout/main :: layout('Access denied', ~{::breadcrumb}, ~{}, ~{::#page-content})}">
+<body>
+<th:block th:ref="breadcrumb">
+    <sl:breadcrumb-item>
+        <sl:breadcrumb-link th:href="@{/}">Dashboard</sl:breadcrumb-link>
+    </sl:breadcrumb-item>
+    <sl:breadcrumb-separator/>
+    <sl:breadcrumb-item>
+        <sl:breadcrumb-page>Access denied</sl:breadcrumb-page>
+    </sl:breadcrumb-item>
+</th:block>
+<div id="page-content">
+    <sl:card>
+        <sl:card-content>
+            <sl:empty>
+                <sl:empty-header>
+                    <sl:empty-media variant="icon"><sl:icon name="shield-x"/></sl:empty-media>
+                    <sl:empty-title level="2">You don't have access to this page</sl:empty-title>
+                    <sl:empty-description>Ask a manager if you think you should.</sl:empty-description>
+                </sl:empty-header>
+                <sl:empty-content>
+                    <sl:button as="a" th:href="@{/}">Go to the dashboard</sl:button>
+                </sl:empty-content>
+            </sl:empty>
+        </sl:card-content>
+    </sl:card>
+</div>
+</body>
+</html>

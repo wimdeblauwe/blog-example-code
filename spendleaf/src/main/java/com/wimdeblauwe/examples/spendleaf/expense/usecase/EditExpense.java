@@ -4,6 +4,7 @@ import com.wimdeblauwe.examples.spendleaf.expense.Expense;
 import com.wimdeblauwe.examples.spendleaf.expense.ExpenseId;
 import com.wimdeblauwe.examples.spendleaf.expense.repository.ExpenseRepository;
 import com.wimdeblauwe.examples.spendleaf.infrastructure.stereotype.UseCase;
+import com.wimdeblauwe.examples.spendleaf.infrastructure.vo.Username;
 
 @UseCase
 public class EditExpense {
@@ -13,8 +14,9 @@ public class EditExpense {
         this.repository = repository;
     }
 
-    public Expense execute(ExpenseId id, EditExpenseParameters parameters) {
-        Expense expense = repository.getById(id);
+    public Expense execute(Username owner, ExpenseId id, EditExpenseParameters parameters) {
+        Expense expense = repository.getByIdAndOwner(id, owner);
+        expense.validateIsDraft();
         expense.setDescription(parameters.description());
         expense.setAmount(parameters.amount());
         expense.setDate(parameters.date());

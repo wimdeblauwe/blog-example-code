@@ -1,5 +1,6 @@
 package com.wimdeblauwe.examples.spendleaf.expense;
 
+import com.wimdeblauwe.examples.spendleaf.infrastructure.vo.Username;
 import com.wimdeblauwe.examples.spendleaf.project.ProjectId;
 import io.github.wimdeblauwe.jpearl.AbstractEntity;
 import jakarta.persistence.Entity;
@@ -11,6 +12,7 @@ import java.time.LocalDate;
 
 @Entity
 public class Expense extends AbstractEntity<ExpenseId> {
+    private Username owner;
     private String description;
     private Amount amount;
     private LocalDate date;
@@ -26,6 +28,7 @@ public class Expense extends AbstractEntity<ExpenseId> {
     }
 
     public Expense(ExpenseId id,
+                   Username owner,
                    String description,
                    Amount amount,
                    LocalDate date,
@@ -34,6 +37,7 @@ public class Expense extends AbstractEntity<ExpenseId> {
                    boolean billable,
                    @Nullable String notes) {
         super(id);
+        this.owner = owner;
         this.description = description;
         this.amount = amount;
         this.date = date;
@@ -42,6 +46,10 @@ public class Expense extends AbstractEntity<ExpenseId> {
         this.billable = billable;
         this.notes = notes;
         this.status = ExpenseStatus.DRAFT;
+    }
+
+    public Username getOwner() {
+        return owner;
     }
 
     public String getDescription() {
@@ -106,5 +114,29 @@ public class Expense extends AbstractEntity<ExpenseId> {
 
     public void setStatus(ExpenseStatus status) {
         this.status = status;
+    }
+
+    /**
+     * Whether the expense is still a draft. Only a draft can be changed, submitted or deleted.
+     */
+    public boolean isDraft() {
+        return status == ExpenseStatus.DRAFT;
+    }
+
+    /**
+     * Throws when the expense is no longer a draft.
+     */
+    public void validateIsDraft() {
+        if (!isDraft()) {
+            throw new ExpenseNotDraftException(getId(), status);
+        }
+    }
+
+    /**
+     * Submits the expense for approval by a manager.
+     */
+    public void submit() {
+        validateIsDraft();
+        status = ExpenseStatus.SUBMITTED;
     }
 }
