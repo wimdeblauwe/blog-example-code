@@ -28,7 +28,23 @@
         <td data-align="end"
             th:text="|€${#numbers.formatDecimal(expense.amount.value, 1, 'DEFAULT', 2, 'DEFAULT')}|">€238.00</td>
         <td>
-            <sl:badge th:variant="${statusVariants[expense.status]}">[[#{|ExpenseStatus.${expense.status}|}]]</sl:badge>
+            <span class="inline-flex items-center gap-1">
+                <sl:badge th:variant="${statusVariants[expense.status]}">[[#{|ExpenseStatus.${expense.status}|}]]</sl:badge>
+                <sl:popover th:if="${expense.rejectionReason != null}" th:id="|expense-${expense.id.asString()}-rejection|">
+                    <sl:popover-trigger variant="ghost" size="icon-xs"
+                                        th:aria-label="|Why ${expense.description} was rejected|">
+                        <sl:icon name="circle-alert"/>
+                    </sl:popover-trigger>
+                    <sl:popover-content align="start">
+                        <sl:popover-header>
+                            <sl:popover-title>Reason for rejection</sl:popover-title>
+                            <sl:popover-description th:text="${expense.rejectionReason.value}">
+                                The receipt is missing
+                            </sl:popover-description>
+                        </sl:popover-header>
+                    </sl:popover-content>
+                </sl:popover>
+            </span>
         </td>
         <td data-align="end">
             <sl:dropdown-menu th:id="|expense-${expense.id.asString()}-actions|">

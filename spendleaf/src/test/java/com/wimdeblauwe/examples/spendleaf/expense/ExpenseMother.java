@@ -11,6 +11,8 @@ public class ExpenseMother {
 
     public static final Username ALICE = new Username("alice");
     public static final Username BOB = new Username("bob");
+    public static final Username CAROL = new Username("carol");
+    public static final RejectionReason REASON = new RejectionReason("The receipt is missing");
 
     public static Builder expense() {
         return new Builder();

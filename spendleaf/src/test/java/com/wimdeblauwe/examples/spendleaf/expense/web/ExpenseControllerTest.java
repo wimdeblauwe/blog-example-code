@@ -44,6 +44,8 @@ import java.util.UUID;
 import static com.wimdeblauwe.examples.spendleaf.expense.ExpenseMother.expense;
 import static com.wimdeblauwe.examples.spendleaf.expense.ExpenseMother.ALICE;
 import static com.wimdeblauwe.examples.spendleaf.expense.ExpenseMother.BOB;
+import static com.wimdeblauwe.examples.spendleaf.expense.ExpenseMother.CAROL;
+import static com.wimdeblauwe.examples.spendleaf.expense.ExpenseMother.REASON;
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.api.Assertions.tuple;
 import static org.hamcrest.Matchers.containsString;
@@ -172,6 +174,32 @@ class ExpenseControllerTest {
         assertThat(menu.getElementsByTagName("button"))
                 .extracting(DomNode::asNormalizedText, element -> element.hasAttribute("disabled"))
                 .containsExactly(tuple("Submit", true), tuple("Delete", true));
+    }
+
+    @Test
+    void testIndex_rejectedExpenseShowsTheReason() throws Exception {
+        ExpenseId id = repository.nextId();
+        Expense expense = expense().id(id).description("Taxi").status(ExpenseStatus.SUBMITTED).build();
+        expense.reject(CAROL, REASON);
+        repository.save(expense);
+
+        HtmlPage page = webClient.getPage("/expenses");
+
+        // The popover's id is on its content, which the trigger opens with popovertarget
+        HtmlElement trigger = page.querySelector("[popovertarget='expense-%s-rejection']".formatted(id.asString()));
+        assertThat(trigger.getAttribute("aria-label")).isEqualTo("Why Taxi was rejected");
+        HtmlElement content = page.getHtmlElementById("expense-%s-rejection".formatted(id.asString()));
+        assertThat(content.asNormalizedText()).contains("Reason for rejection", "The receipt is missing");
+    }
+
+    @Test
+    void testIndex_noReasonForOtherStatuses() throws Exception {
+        ExpenseId id = repository.nextId();
+        repository.save(expense().id(id).status(ExpenseStatus.APPROVED).build());
+
+        HtmlPage page = webClient.getPage("/expenses");
+
+        assertThat(page.getElementById("expense-%s-rejection".formatted(id.asString()))).isNull();
     }
 
     @Test

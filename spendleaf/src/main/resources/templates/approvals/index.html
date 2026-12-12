@@ -11,7 +11,112 @@
     </sl:breadcrumb-item>
 </th:block>
 <div id="page-content">
-    Approvals content
+    <!--/*@thymesVar id="page" type="org.springframework.data.domain.Page<com.wimdeblauwe.examples.spendleaf.expense.Expense>"*/-->
+    <!--/*@thymesVar id="projects" type="com.wimdeblauwe.examples.spendleaf.infrastructure.web.IdAndNameCollection"*/-->
+    <!--/*@thymesVar id="pageUrl" type="java.lang.String"*/-->
+    <!--/*@thymesVar id="focusExpense" type="com.wimdeblauwe.examples.spendleaf.expense.ExpenseId"*/-->
+    <div id="approvals-results" th:fragment="results">
+        <sl:card id="nothing-to-approve" th:if="${page.totalElements == 0}">
+            <sl:card-content>
+                <sl:empty>
+                    <sl:empty-header>
+                        <sl:empty-media variant="icon"><sl:icon name="check-check"/></sl:empty-media>
+                        <sl:empty-title level="2">Nothing to approve</sl:empty-title>
+                        <sl:empty-description>No expenses are waiting for your approval.</sl:empty-description>
+                    </sl:empty-header>
+                </sl:empty>
+            </sl:card-content>
+        </sl:card>
+
+        <th:block th:unless="${page.totalElements == 0}">
+            <form id="approvals-form" method="post" th:action="${pageUrl}">
+                <div class="mb-4 flex flex-wrap items-center gap-2">
+                    <sl:button id="approvals-approve" type="submit" name="decision" value="approve"
+                               hx:post="${pageUrl}" hx-target="#approvals-results" hx-swap="outerHTML">
+                        <sl:icon name="check"/>Approve selected
+                    </sl:button>
+                    <sl:button id="approvals-reject" type="button" variant="outline"
+                               hx:get="@{/approvals/reject}" hx-include="[name='ids']"
+                               hx-target="#reject-expenses-body">
+                        <sl:icon name="x"/>Reject selected
+                    </sl:button>
+                </div>
+                <sl:table id="approvals-table" th:page="${page}">
+                    <thead>
+                    <tr>
+                        <th><sl:table-select-all/></th>
+                        <th>Description</th>
+                        <th>Employee</th>
+                        <th>Date</th>
+                        <th>Category</th>
+                        <th>Project</th>
+                        <th data-align="end">Amount</th>
+                        <th data-align="end"><span class="sl-sr-only">Actions</span></th>
+                    </tr>
+                    </thead>
+                    <tbody>
+                    <tr th:each="expense : ${page}" th:id="|approval-${expense.id.asString()}|">
+                        <td>
+                            <sl:checkbox name="ids" th:value="${expense.id.asString()}"
+                                         th:aria-labelledby="|approval-${expense.id.asString()}-description|"/>
+                        </td>
+                        <td th:id="|approval-${expense.id.asString()}-description|" th:text="${expense.description}"
+                            class="font-medium">Hotel Ghent, 2 nights</td>
+                        <td th:text="${expense.owner.value}">alice</td>
+                        <td th:text="${#temporals.format(expense.date, 'd MMM yyyy')}">10 Nov 2026</td>
+                        <td th:text="#{|ExpenseCategory.${expense.category}|}">Travel</td>
+                        <td th:text="${projects.nameOf(expense.project)} ?: '—'">Atlas</td>
+                        <td data-align="end"
+                            th:text="|€${#numbers.formatDecimal(expense.amount.value, 1, 'DEFAULT', 2, 'DEFAULT')}|">€238.00</td>
+                        <td data-align="end">
+                            <sl:dropdown-menu th:id="|approval-${expense.id.asString()}-actions|">
+                                <sl:dropdown-menu-trigger variant="ghost" size="icon-sm"
+                                                          th:aria-label="|Actions for ${expense.description}|"
+                                                          th:autofocus="${expense.id == focusExpense}">
+                                    <sl:icon name="ellipsis"/>
+                                </sl:dropdown-menu-trigger>
+                                <sl:dropdown-menu-content align="end">
+                                    <sl:dropdown-menu-item type="submit" name="approve" th:value="${expense.id.asString()}"
+                                                           hx:post="${pageUrl}" hx-target="#approvals-results"
+                                                           hx-swap="outerHTML">
+                                        <sl:icon name="check"/>Approve
+                                    </sl:dropdown-menu-item>
+                                    <sl:dropdown-menu-item variant="destructive"
+                                                           hx:get="@{/approvals/reject(ids=${expense.id.asString()},fromRowMenu=true)}"
+                                                           hx-target="#reject-expenses-body">
+                                        <sl:icon name="x"/>Reject…
+                                    </sl:dropdown-menu-item>
+                                </sl:dropdown-menu-content>
+                            </sl:dropdown-menu>
+                        </td>
+                    </tr>
+                    </tbody>
+                </sl:table>
+            </form>
+
+            <div class="mt-4 flex flex-wrap items-center justify-between gap-4"
+                 hx-target:inherited="#approvals-results" hx-select:inherited="#approvals-results"
+                 hx-swap:inherited="outerHTML show:none">
+                <sl:table-selection-count for="approvals-table"/>
+                <div class="flex flex-wrap items-center gap-6">
+                    <sl:pagination-size th:page="${page}"/>
+                    <sl:pagination th:page="${page}" class="m-0 w-auto"/>
+                </div>
+            </div>
+        </th:block>
+    </div>
+
+    <sl:dialog id="reject-expenses">
+        <sl:dialog-header>
+            <sl:dialog-title>Reason for rejection</sl:dialog-title>
+            <sl:dialog-description>The employee sees this reason with the expense.</sl:dialog-description>
+        </sl:dialog-header>
+        <sl:dialog-body/>
+        <sl:dialog-footer>
+            <sl:button variant="outline" commandfor="reject-expenses" command="close">Cancel</sl:button>
+            <sl:button variant="destructive" type="submit" form="reject-expenses-form">Reject</sl:button>
+        </sl:dialog-footer>
+    </sl:dialog>
 </div>
 </body>
 </html>

@@ -4,6 +4,7 @@ import com.wimdeblauwe.examples.spendleaf.expense.Expense;
 import com.wimdeblauwe.examples.spendleaf.expense.ExpenseFilter;
 import com.wimdeblauwe.examples.spendleaf.expense.ExpenseId;
 import com.wimdeblauwe.examples.spendleaf.expense.ExpenseNotFoundException;
+import com.wimdeblauwe.examples.spendleaf.expense.ExpenseStatus;
 import com.wimdeblauwe.examples.spendleaf.infrastructure.vo.Username;
 import org.jspecify.annotations.Nullable;
 import org.springframework.data.domain.Page;
@@ -58,6 +59,11 @@ class JpaExpenseRepository implements ExpenseRepository {
                                                                           sortProjectByName(pageable.getSort())));
         // Return the page with the sort that was asked for, so the table still sees it sorted on "project"
         return new PageImpl<>(page.getContent(), pageable, page.getTotalElements());
+    }
+
+    @Override
+    public Page<Expense> findAllToApprove(Username manager, Pageable pageable) {
+        return repository.findAllByStatusAndOwnerNot(ExpenseStatus.SUBMITTED, manager, pageable);
     }
 
     @Override

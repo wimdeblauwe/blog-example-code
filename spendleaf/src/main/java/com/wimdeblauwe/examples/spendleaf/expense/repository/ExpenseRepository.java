@@ -25,6 +25,11 @@ public interface ExpenseRepository {
      */
     Page<Expense> findAll(Username owner, ExpenseFilter filter, Pageable pageable);
 
+    /**
+     * Finds the expenses that wait for the approval of the manager: the submitted expenses of everybody else.
+     */
+    Page<Expense> findAllToApprove(Username manager, Pageable pageable);
+
     long count();
 
     void delete(Expense expense);

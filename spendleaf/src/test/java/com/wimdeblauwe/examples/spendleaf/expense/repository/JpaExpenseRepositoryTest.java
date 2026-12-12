@@ -8,6 +8,7 @@ import com.wimdeblauwe.examples.spendleaf.expense.ExpenseId;
 import com.wimdeblauwe.examples.spendleaf.expense.ExpenseMother;
 import com.wimdeblauwe.examples.spendleaf.expense.ExpenseNotFoundException;
 import com.wimdeblauwe.examples.spendleaf.expense.ExpenseStatus;
+import com.wimdeblauwe.examples.spendleaf.expense.RejectionReason;
 import com.wimdeblauwe.examples.spendleaf.infrastructure.test.SpendleafDataJpaTest;
 import com.wimdeblauwe.examples.spendleaf.project.Project;
 import com.wimdeblauwe.examples.spendleaf.project.ProjectId;
@@ -29,6 +30,7 @@ import java.util.UUID;
 import static com.wimdeblauwe.examples.spendleaf.expense.ExpenseMother.expense;
 import static com.wimdeblauwe.examples.spendleaf.expense.ExpenseMother.ALICE;
 import static com.wimdeblauwe.examples.spendleaf.expense.ExpenseMother.BOB;
+import static com.wimdeblauwe.examples.spendleaf.expense.ExpenseMother.CAROL;
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.api.Assertions.assertThatExceptionOfType;
 
@@ -120,6 +122,48 @@ class JpaExpenseRepositoryTest {
                 .extracting(Expense::getDescription)
                 .containsExactly("Taxi of Bob");
         assertThat(repository.count()).isEqualTo(2);
+    }
+
+    @Test
+    void testFindAllToApprove() {
+        saveExpense(expense().description("Submitted by Alice").owner(ALICE).status(ExpenseStatus.SUBMITTED));
+        saveExpense(expense().description("Submitted by Bob").owner(BOB).status(ExpenseStatus.SUBMITTED));
+        saveExpense(expense().description("Submitted by Carol").owner(CAROL).status(ExpenseStatus.SUBMITTED));
+        saveExpense(expense().description("Draft of Alice").owner(ALICE));
+        saveExpense(expense().description("Approved for Bob").owner(BOB).status(ExpenseStatus.APPROVED));
+        entityManager.flush();
+        entityManager.clear();
+
+        Page<Expense> page = repository.findAllToApprove(CAROL, PageRequest.of(0, 10, Sort.by("description")));
+
+        assertThat(page.getContent())
+                .extracting(Expense::getDescription)
+                .containsExactly("Submitted by Alice", "Submitted by Bob");
+        assertThat(page.getTotalElements()).isEqualTo(2);
+    }
+
+    @Test
+    void testSave_rejectionReason() {
+        ExpenseId id = repository.nextId();
+        Expense expense = expense().id(id).owner(ALICE).status(ExpenseStatus.SUBMITTED).build();
+        expense.reject(CAROL, new RejectionReason("The receipt is missing"));
+        repository.save(expense);
+        entityManager.flush();
+        entityManager.clear();
+
+        assertThat(jdbcClient.sql("SELECT rejection_reason FROM expense").query(String.class).single())
+                .isEqualTo("The receipt is missing");
+        assertThat(repository.getById(id).getRejectionReason()).isEqualTo(new RejectionReason("The receipt is missing"));
+    }
+
+    @Test
+    void testSave_noRejectionReason() {
+        ExpenseId id = repository.nextId();
+        repository.save(expense().id(id).build());
+        entityManager.flush();
+        entityManager.clear();
+
+        assertThat(repository.getById(id).getRejectionReason()).isNull();
     }
 
     @Test

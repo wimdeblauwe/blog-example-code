@@ -1,0 +1,23 @@
+<html xmlns:th="http://www.thymeleaf.org" xmlns:sl="https://shadleaf.dev/sl">
+<body>
+<!--/*@thymesVar id="rejection" type="com.wimdeblauwe.examples.spendleaf.approval.web.RejectExpensesFormData"*/-->
+<!--/*@thymesVar id="pageUrl" type="java.lang.String"*/-->
+<form th:fragment="reject-form" id="reject-expenses-form" th:object="${rejection}" method="post" novalidate
+      th:action="${pageUrl}" hx:post="${pageUrl}" hx-target="this" hx-swap="outerHTML">
+    <input type="hidden" name="decision" value="reject">
+    <input type="hidden" name="ids" th:each="id : *{ids}" th:value="${id}">
+    <input type="hidden" th:field="*{fromRowMenu}">
+    <p th:if="*{ids.empty}" id="reject-nothing-selected">Select the expenses you want to reject first.</p>
+    <sl:form-errors autofocus/>
+    <sl:field th:field="*{reason}" th:unless="*{ids.empty}">
+        <sl:field-label>Reason</sl:field-label>
+        <sl:textarea rows="4" maxlength="500"/>
+        <sl:field-description
+                th:text="*{ids.size() == 1} ? 'Tell the employee what to change.' : |Rejects ${rejection.ids.size()} expenses with the same reason.|">
+            Tell the employee what to change.
+        </sl:field-description>
+        <sl:field-error/>
+    </sl:field>
+</form>
+</body>
+</html>

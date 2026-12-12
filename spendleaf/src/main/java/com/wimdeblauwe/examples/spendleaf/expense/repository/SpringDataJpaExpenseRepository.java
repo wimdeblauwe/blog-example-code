@@ -20,6 +20,8 @@ interface SpringDataJpaExpenseRepository extends CrudRepository<Expense, Expense
 
     Optional<Expense> findByIdAndOwner(ExpenseId id, Username owner);
 
+    Page<Expense> findAllByStatusAndOwnerNot(ExpenseStatus status, Username owner, Pageable pageable);
+
     /**
      * Shared by the query and its count query, so the total number of expenses matches the filter.
      * A parameter that is {@code null} does not filter.

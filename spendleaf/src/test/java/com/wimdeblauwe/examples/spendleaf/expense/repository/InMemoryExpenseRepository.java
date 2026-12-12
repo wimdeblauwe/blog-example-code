@@ -4,6 +4,7 @@ import com.wimdeblauwe.examples.spendleaf.expense.Expense;
 import com.wimdeblauwe.examples.spendleaf.expense.ExpenseFilter;
 import com.wimdeblauwe.examples.spendleaf.expense.ExpenseId;
 import com.wimdeblauwe.examples.spendleaf.expense.ExpenseNotFoundException;
+import com.wimdeblauwe.examples.spendleaf.expense.ExpenseStatus;
 import com.wimdeblauwe.examples.spendleaf.infrastructure.vo.Username;
 import com.wimdeblauwe.examples.spendleaf.project.Project;
 import com.wimdeblauwe.examples.spendleaf.project.ProjectId;
@@ -84,6 +85,16 @@ public class InMemoryExpenseRepository implements ExpenseRepository {
         List<Expense> matching = values.values().stream()
                 .filter(expense -> expense.getOwner().equals(owner))
                 .filter(expense -> matches(filter, expense))
+                .sorted(comparator(pageable.getSort()))
+                .toList();
+        return page(matching, pageable);
+    }
+
+    @Override
+    public Page<Expense> findAllToApprove(Username manager, Pageable pageable) {
+        List<Expense> matching = values.values().stream()
+                .filter(expense -> expense.getStatus() == ExpenseStatus.SUBMITTED)
+                .filter(expense -> !expense.getOwner().equals(manager))
                 .sorted(comparator(pageable.getSort()))
                 .toList();
         return page(matching, pageable);

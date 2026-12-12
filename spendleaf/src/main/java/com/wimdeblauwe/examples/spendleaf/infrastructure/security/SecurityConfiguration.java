@@ -1,5 +1,7 @@
 package com.wimdeblauwe.examples.spendleaf.infrastructure.security;
 
+import io.github.wimdeblauwe.htmx.spring.boot.security.HxRedirectToPageAccessDeniedHandler;
+import io.github.wimdeblauwe.htmx.spring.boot.security.HxRedirectToPageAuthenticationEntryPoint;
 import org.springframework.context.annotation.Bean;
 import org.springframework.context.annotation.Configuration;
 import org.springframework.security.config.annotation.web.builders.HttpSecurity;
@@ -7,6 +9,7 @@ import org.springframework.security.core.userdetails.User;
 import org.springframework.security.core.userdetails.UserDetailsService;
 import org.springframework.security.provisioning.InMemoryUserDetailsManager;
 import org.springframework.security.web.SecurityFilterChain;
+import org.springframework.security.web.authentication.LoginUrlAuthenticationEntryPoint;
 
 @Configuration
 public class SecurityConfiguration {
@@ -21,7 +24,14 @@ public class SecurityConfiguration {
                         .anyRequest().authenticated())
                 .formLogin(login -> login.loginPage("/login").permitAll())
                 // Also allows /login?logout, the page after signing out
-                .logout(logout -> logout.permitAll());
+                .logout(logout -> logout.permitAll())
+                // After the session expired, an htmx request gets HX-Redirect to the page it was made from, instead of
+                // the login page swapped into its target. Every other request is redirected to the login page as before.
+                .exceptionHandling(exceptions -> exceptions
+                        .authenticationEntryPoint(new HxRedirectToPageAuthenticationEntryPoint(
+                                new LoginUrlAuthenticationEntryPoint("/login")))
+                        // Does the same for a POST whose CSRF token expired with the session
+                        .accessDeniedHandler(new HxRedirectToPageAccessDeniedHandler()));
         return http.build();
     }
 

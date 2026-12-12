@@ -23,6 +23,7 @@ public class Expense extends AbstractEntity<ExpenseId> {
     private @Nullable String notes;
     @Enumerated(EnumType.STRING)
     private ExpenseStatus status;
+    private @Nullable RejectionReason rejectionReason;
 
     protected Expense() {
     }
@@ -117,6 +118,13 @@ public class Expense extends AbstractEntity<ExpenseId> {
     }
 
     /**
+     * Why the manager rejected the expense. {@code null} when it is not rejected.
+     */
+    public @Nullable RejectionReason getRejectionReason() {
+        return rejectionReason;
+    }
+
+    /**
      * Whether the expense is still a draft. Only a draft can be changed, submitted or deleted.
      */
     public boolean isDraft() {
@@ -138,5 +146,31 @@ public class Expense extends AbstractEntity<ExpenseId> {
     public void submit() {
         validateIsDraft();
         status = ExpenseStatus.SUBMITTED;
+    }
+
+    /**
+     * Approves the submitted expense. A manager can't approve an expense of their own.
+     */
+    public void approve(Username manager) {
+        validateCanBeDecidedBy(manager);
+        status = ExpenseStatus.APPROVED;
+    }
+
+    /**
+     * Rejects the submitted expense. A manager can't reject an expense of their own.
+     */
+    public void reject(Username manager, RejectionReason reason) {
+        validateCanBeDecidedBy(manager);
+        status = ExpenseStatus.REJECTED;
+        rejectionReason = reason;
+    }
+
+    private void validateCanBeDecidedBy(Username manager) {
+        if (status != ExpenseStatus.SUBMITTED) {
+            throw new ExpenseNotSubmittedException(getId(), status);
+        }
+        if (owner.equals(manager)) {
+            throw new OwnExpenseDecisionException(getId());
+        }
     }
 }
