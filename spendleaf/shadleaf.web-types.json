@@ -1,7 +1,7 @@
 {
   "$schema" : "https://raw.githubusercontent.com/JetBrains/web-types/master/schema/web-types.json",
   "name" : "shadleaf",
-  "version" : "1.0.2",
+  "version" : "1.2.0",
   "description-markup" : "markdown",
   "contributions" : {
     "html" : {
@@ -129,7 +129,7 @@
         "description" : "A callout for a message the user should notice: an optional `sl:icon`, then `sl:alert-title` and `sl:alert-description`. It is not announced by itself; add `role=\"alert\"` when it appears after the page loaded, such as in an htmx response.",
         "attributes" : [ {
           "name" : "variant",
-          "description" : "Visual style of the alert.",
+          "description" : "Visual style of the alert. `success`, `info` and `warning` are Shadleaf's own, in the status colours.",
           "value" : {
             "kind" : "plain",
             "type" : "enum",
@@ -139,6 +139,12 @@
             "name" : "default"
           }, {
             "name" : "destructive"
+          }, {
+            "name" : "success"
+          }, {
+            "name" : "info"
+          }, {
+            "name" : "warning"
           } ],
           "default" : "default"
         }, {
@@ -701,7 +707,7 @@
         "description" : "A small label for a status, a count or a category; with `as=\"a\"`, a link that looks the same. Every attribute that is not a prop passes through; `class` is appended to `badge`.",
         "attributes" : [ {
           "name" : "variant",
-          "description" : "Visual style of the badge.",
+          "description" : "Visual style of the badge. `success`, `info` and `warning` are Shadleaf's own, in the status colours.",
           "value" : {
             "kind" : "plain",
             "type" : "enum",
@@ -713,6 +719,12 @@
             "name" : "secondary"
           }, {
             "name" : "destructive"
+          }, {
+            "name" : "success"
+          }, {
+            "name" : "info"
+          }, {
+            "name" : "warning"
           }, {
             "name" : "outline"
           }, {
@@ -2078,9 +2090,62 @@
           }
         } ]
       }, {
+        "name" : "sl:code-block",
+        "description" : "Multiline text in a monospace font, such as a piece of code, a command or a stack trace, with its whitespace and line breaks kept. A copy button in its corner puts the text on the clipboard; it shows while the pointer is over the block or the keyboard focuses it, and always on a touch screen. The button needs Alpine and the Clipboard API, which browsers only offer on HTTPS and `localhost`; without them it is not shown. Write dynamic text as `[[${...}]]`, which escapes it. Every attribute that is not a prop passes through to the block.",
+        "attributes" : [ {
+          "name" : "wrap",
+          "description" : "Wrap long lines instead of scrolling them horizontally.",
+          "value" : {
+            "kind" : "no-value",
+            "required" : false
+          }
+        }, {
+          "name" : "copy",
+          "description" : "Show the copy button. `false` leaves it out.",
+          "value" : {
+            "kind" : "plain",
+            "type" : "enum",
+            "required" : false
+          },
+          "values" : [ {
+            "name" : "true"
+          }, {
+            "name" : "false"
+          } ],
+          "default" : "true"
+        }, {
+          "name" : "th:wrap",
+          "description" : "`wrap` from a Thymeleaf expression, e.g. `th:wrap=\"${...}\"`.",
+          "value" : {
+            "kind" : "expression",
+            "required" : false
+          }
+        }, {
+          "name" : "th:copy",
+          "description" : "`copy` from a Thymeleaf expression, e.g. `th:copy=\"${...}\"`.",
+          "value" : {
+            "kind" : "expression",
+            "required" : false
+          }
+        } ]
+      }, {
         "name" : "sl:collapsible",
         "description" : "Content that a button shows and hides. Built on the browser's `details` element, so it needs no JavaScript. Holds a `sl:collapsible-trigger` (first) and a `sl:collapsible-content`.",
         "attributes" : [ {
+          "name" : "variant",
+          "description" : "`panel` draws shadcn/ui's basic example: the trigger a full-width ghost button with a chevron at its end that turns over while open, and the open collapsible a muted panel with its content padded inside.",
+          "value" : {
+            "kind" : "plain",
+            "type" : "enum",
+            "required" : false
+          },
+          "values" : [ {
+            "name" : "default"
+          }, {
+            "name" : "panel"
+          } ],
+          "default" : "default"
+        }, {
           "name" : "open",
           "description" : "Render it open.",
           "value" : {
@@ -2092,6 +2157,13 @@
           "description" : "It cannot be opened or closed: its trigger is out of the tab order and ignores the pointer, and closed it renders no content, so find-in-page cannot open it.",
           "value" : {
             "kind" : "no-value",
+            "required" : false
+          }
+        }, {
+          "name" : "th:variant",
+          "description" : "`variant` from a Thymeleaf expression, e.g. `th:variant=\"${...}\"`.",
+          "value" : {
+            "kind" : "expression",
             "required" : false
           }
         }, {
@@ -2115,7 +2187,7 @@
         "attributes" : [ ]
       }, {
         "name" : "sl:collapsible-trigger",
-        "description" : "What the user clicks to open and close a `sl:collapsible`: its `details` element's `summary`, so it must come first. Plain text by default; `variant` or `size` draws it as a `sl:button`. Requires `aria-label` or `aria-labelledby` when `size` is `icon`, `icon-xs`, `icon-sm` or `icon-lg`.",
+        "description" : "What the user clicks to open and close a `sl:collapsible`: its `details` element's `summary`, so it must come first. Plain text by default; `variant` or `size` draws it as a `sl:button`. In a `panel` collapsible it is a ghost button by default and ends in a chevron. Requires `aria-label` or `aria-labelledby` when `size` is `icon`, `icon-xs`, `icon-sm` or `icon-lg`.",
         "attributes" : [ {
           "name" : "variant",
           "description" : "Draw the trigger as a button of this variant, as on `sl:button`.",
@@ -3118,6 +3190,13 @@
             "required" : false
           }
         }, {
+          "name" : "depends-on",
+          "description" : "The fields (their `th:field` names, separated by spaces) whose rules report errors on this one, in a form validated as the user types: an end time that must come after the start, a confirmation that must match a password. Validating one of them swaps this field too, once it has a value.",
+          "value" : {
+            "kind" : "plain",
+            "required" : false
+          }
+        }, {
           "name" : "th:orientation",
           "description" : "`orientation` from a Thymeleaf expression, e.g. `th:orientation=\"${...}\"`.",
           "value" : {
@@ -3127,6 +3206,13 @@
         }, {
           "name" : "th:for",
           "description" : "`for` from a Thymeleaf expression, e.g. `th:for=\"${...}\"`.",
+          "value" : {
+            "kind" : "expression",
+            "required" : false
+          }
+        }, {
+          "name" : "th:depends-on",
+          "description" : "`depends-on` from a Thymeleaf expression, e.g. `th:depends-on=\"${...}\"`.",
           "value" : {
             "kind" : "expression",
             "required" : false
@@ -3180,7 +3266,21 @@
       }, {
         "name" : "sl:field-set",
         "description" : "A group of related fields or options under a `sl:field-legend`, as a `fieldset`. With `th:field`, the options inside share it: radio buttons in a `sl:radio-group`, or checkboxes each in a `sl:field` of their own (which then need no `th:field` and get Spring's numbered ids, `toppings1`). A `sl:field-description` and `sl:field-error` directly inside describe the fieldset, and it gets `data-invalid` when the binding has errors.",
-        "attributes" : [ ]
+        "attributes" : [ {
+          "name" : "depends-on",
+          "description" : "As on `sl:field`: the fields whose rules report errors on this group, in a form validated as the user types.",
+          "value" : {
+            "kind" : "plain",
+            "required" : false
+          }
+        }, {
+          "name" : "th:depends-on",
+          "description" : "`depends-on` from a Thymeleaf expression, e.g. `th:depends-on=\"${...}\"`.",
+          "value" : {
+            "kind" : "expression",
+            "required" : false
+          }
+        } ]
       }, {
         "name" : "sl:file-upload",
         "description" : "A drop zone to pick files with, and the list of the files picked. A visually hidden `&lt;input type=\"file\"&gt;` holds the files and is submitted with the form, so put `th:field` on the component (a `MultipartFile`, or with `multiple` a `List&lt;MultipartFile&gt;`) and give the form `enctype=\"multipart/form-data\"`. Every attribute that is not a prop goes to the input (`th:field`, `name`, `id`, `required`, `disabled`, `aria-*`, `hx-*`); `class` is appended to the component. In a `sl:field`, the input takes the field's `th:field`, id and `aria-describedby`. With JavaScript, files can be dropped too, each picked file shows as an `sl:attachment` with a remove button, and a file that does not match `accept` or is larger than `max-size` shows as an error. When the form is sent with htmx (2 or 4), each file shows its upload progress, then that the server is processing it, and an error if the request fails; a Cancel button stops the upload. With `previews`, a picked image shows a thumbnail. Without JavaScript, the Browse button still picks files. The server checks the files anyway.",
@@ -3286,6 +3386,24 @@
         }, {
           "name" : "th:browse-label",
           "description" : "`browse-label` from a Thymeleaf expression, e.g. `th:browse-label=\"${...}\"`.",
+          "value" : {
+            "kind" : "expression",
+            "required" : false
+          }
+        } ]
+      }, {
+        "name" : "sl:form",
+        "description" : "A `form`. Every attribute that is not a prop (`th:object`, `th:action`, `method`, `novalidate`, `hx-*`) passes through. With `validate`, every control in a `sl:field` or `sl:field-set` with `th:field` is validated on the server while the user edits it: it posts the whole form to that URL with htmx 4 and swaps only its own field from the response (see `sl:validate`). A field whose errors come from a rule over several fields names them in its `depends-on`.",
+        "attributes" : [ {
+          "name" : "validate",
+          "description" : "The URL of the endpoint that validates the form object and renders the form again, such as `th:validate=\"@{/bookings/validate}\"`. Needs htmx 4; without htmx the form posts as usual.",
+          "value" : {
+            "kind" : "plain",
+            "required" : false
+          }
+        }, {
+          "name" : "th:validate",
+          "description" : "`validate` from a Thymeleaf expression, e.g. `th:validate=\"${...}\"`.",
           "value" : {
             "kind" : "expression",
             "required" : false
@@ -3639,6 +3757,185 @@
         "name" : "sl:input-group-textarea",
         "description" : "The textarea of a `sl:input-group`: a `sl:textarea` without a border of its own, as the group draws it, that grows with its content where the browser supports it. Addons go above or below it (`align` `block-start` or `block-end`). The content is the initial text, unless `th:field` sets it. Every attribute that is not a prop passes through; `class` is appended to `textarea`. With `th:field`, the textarea is marked `aria-invalid` when its field has errors. In a `sl:field`, it takes the field's `th:field`, id and `aria-describedby`.",
         "attributes" : [ ]
+      }, {
+        "name" : "sl:item",
+        "description" : "A row of content: an `sl:item-media` (an icon, an avatar or an image), an `sl:item-content` with an `sl:item-title` and an `sl:item-description`, and `sl:item-actions`; `sl:item-header` and `sl:item-footer` take a line of their own. Group items in an `sl:item-group`, which makes them a list. For a form control with its label, use `sl:field` instead.",
+        "attributes" : [ {
+          "name" : "variant",
+          "description" : "Visual style: `default` has no border or background, `outline` a border, `muted` a muted background.",
+          "value" : {
+            "kind" : "plain",
+            "type" : "enum",
+            "required" : false
+          },
+          "values" : [ {
+            "name" : "default"
+          }, {
+            "name" : "outline"
+          }, {
+            "name" : "muted"
+          } ],
+          "default" : "default"
+        }, {
+          "name" : "size",
+          "description" : "Size of the item: its padding, gaps and the size of an image in its media.",
+          "value" : {
+            "kind" : "plain",
+            "type" : "enum",
+            "required" : false
+          },
+          "values" : [ {
+            "name" : "default"
+          }, {
+            "name" : "sm"
+          }, {
+            "name" : "xs"
+          } ],
+          "default" : "default"
+        }, {
+          "name" : "as",
+          "description" : "Element to render: a `div`, or an anchor (`a`, give it an `href`) that makes the whole item a link, tinted on hover. A link item holds no other links or buttons.",
+          "value" : {
+            "kind" : "plain",
+            "type" : "enum",
+            "required" : false
+          },
+          "values" : [ {
+            "name" : "div"
+          }, {
+            "name" : "a"
+          } ],
+          "default" : "div"
+        }, {
+          "name" : "th:variant",
+          "description" : "`variant` from a Thymeleaf expression, e.g. `th:variant=\"${...}\"`.",
+          "value" : {
+            "kind" : "expression",
+            "required" : false
+          }
+        }, {
+          "name" : "th:size",
+          "description" : "`size` from a Thymeleaf expression, e.g. `th:size=\"${...}\"`.",
+          "value" : {
+            "kind" : "expression",
+            "required" : false
+          }
+        }, {
+          "name" : "th:as",
+          "description" : "`as` from a Thymeleaf expression, e.g. `th:as=\"${...}\"`.",
+          "value" : {
+            "kind" : "expression",
+            "required" : false
+          }
+        } ]
+      }, {
+        "name" : "sl:item-actions",
+        "description" : "The buttons (or an icon, such as a chevron) at the end of an `sl:item`.",
+        "attributes" : [ ]
+      }, {
+        "name" : "sl:item-content",
+        "description" : "The text of an `sl:item`: its `sl:item-title` and `sl:item-description`. Takes the space the media and the actions leave; a second content after it (a duration, a price) is as wide as its text.",
+        "attributes" : [ ]
+      }, {
+        "name" : "sl:item-description",
+        "description" : "What else to know about an `sl:item`, below its title, in muted text. Cut off after two lines. A link in it is underlined.",
+        "attributes" : [ ]
+      }, {
+        "name" : "sl:item-footer",
+        "description" : "A line of its own below the rest of an `sl:item`, the full width of it, its content at either end.",
+        "attributes" : [ ]
+      }, {
+        "name" : "sl:item-group",
+        "description" : "A list of `sl:item`s (`role=\"list\"`, each item a list item), stacked with a gap that follows their size, or in a grid. Put an `sl:item-separator` between items for a line.",
+        "attributes" : [ {
+          "name" : "layout",
+          "description" : "`list` stacks the items; `grid` lays them out in as many columns as fit the width, for cards with an image in their `sl:item-header`.",
+          "value" : {
+            "kind" : "plain",
+            "type" : "enum",
+            "required" : false
+          },
+          "values" : [ {
+            "name" : "list"
+          }, {
+            "name" : "grid"
+          } ],
+          "default" : "list"
+        }, {
+          "name" : "th:layout",
+          "description" : "`layout` from a Thymeleaf expression, e.g. `th:layout=\"${...}\"`.",
+          "value" : {
+            "kind" : "expression",
+            "required" : false
+          }
+        } ]
+      }, {
+        "name" : "sl:item-header",
+        "description" : "A line of its own above the rest of an `sl:item`, the full width of it: an image, or a title and an action at either end.",
+        "attributes" : [ ]
+      }, {
+        "name" : "sl:item-media",
+        "description" : "The icon, avatar or image at the start of an `sl:item`. With an `sl:item-description` in the item it aligns with the title instead of the middle.",
+        "attributes" : [ {
+          "name" : "variant",
+          "description" : "`default` shows its content as it is (an `sl:avatar`, or a few of them), `icon` sizes an icon, `image` crops an `&lt;img&gt;` to a square that follows the item's size.",
+          "value" : {
+            "kind" : "plain",
+            "type" : "enum",
+            "required" : false
+          },
+          "values" : [ {
+            "name" : "default"
+          }, {
+            "name" : "icon"
+          }, {
+            "name" : "image"
+          } ],
+          "default" : "default"
+        }, {
+          "name" : "th:variant",
+          "description" : "`variant` from a Thymeleaf expression, e.g. `th:variant=\"${...}\"`.",
+          "value" : {
+            "kind" : "expression",
+            "required" : false
+          }
+        } ]
+      }, {
+        "name" : "sl:item-separator",
+        "description" : "A horizontal line between the items of an `sl:item-group`: an `sl:separator`, decorative by default. Any attribute passes through to it.",
+        "attributes" : [ ]
+      }, {
+        "name" : "sl:item-title",
+        "description" : "The title of an `sl:item`, in its `sl:item-content`. It can hold an icon or an `sl:badge` next to the text.",
+        "attributes" : [ {
+          "name" : "level",
+          "description" : "Heading level. With it the title is a heading (`role=\"heading\"` and `aria-level`) that screen reader users can jump to; without it, plain text. Pick the level that fits the page's outline.",
+          "value" : {
+            "kind" : "plain",
+            "type" : "enum",
+            "required" : false
+          },
+          "values" : [ {
+            "name" : "1"
+          }, {
+            "name" : "2"
+          }, {
+            "name" : "3"
+          }, {
+            "name" : "4"
+          }, {
+            "name" : "5"
+          }, {
+            "name" : "6"
+          } ]
+        }, {
+          "name" : "th:level",
+          "description" : "`level` from a Thymeleaf expression, e.g. `th:level=\"${...}\"`.",
+          "value" : {
+            "kind" : "expression",
+            "required" : false
+          }
+        } ]
       }, {
         "name" : "sl:kbd",
         "description" : "A key on the keyboard, as text (`Ctrl`) or an `sl:icon`. Several keys pressed together go in an `sl:kbd-group`.",
@@ -4260,6 +4557,10 @@
             "required" : false
           }
         } ]
+      }, {
+        "name" : "sl:progress",
+        "description" : "A bar that shows how far a task has come: a native `progress` element, so the browser gives it the progressbar role and its value and range. `value` and `max` (100 unless set) pass through as attributes, as every attribute that is not a prop; `class` is appended to `progress`. Without a value it is indeterminate: an empty track. It needs an accessible name: an `aria-label`, or an `aria-labelledby` with the id of a visible label. Requires `aria-label` or `aria-labelledby`.",
+        "attributes" : [ ]
       }, {
         "name" : "sl:query-params",
         "description" : "Hidden inputs that copy the current request's query parameters into a `GET` form, so sending a search keeps the table's order, page size and other filters. Name the form's own fields in `except`, or they are sent twice. The page number is always left out, so a new search starts on the first page. Values are decoded once and escaped like any other attribute; a repeated parameter (several `sort` values) stays repeated. Renders no element of its own. Other attributes go to every input: `form=\"search\"` ties them to a form elsewhere on the page.",
@@ -5985,7 +6286,7 @@
           }
         }, {
           "name" : "variant",
-          "description" : "The kind of message, shown by its icon: none, a check, an i, a warning triangle or an x. A screen reader announces an `error` at once, interrupting what it reads; the others when it is done.",
+          "description" : "The kind of message, shown by its icon: none, a check, an i, a warning triangle or an x, in the variant's colour (`--success-icon`, ...). The toaster's `rich-colors` colours the rest of the toast too. A screen reader announces an `error` at once, interrupting what it reads; the others when it is done.",
           "value" : {
             "kind" : "plain",
             "type" : "enum",
@@ -6092,6 +6393,13 @@
           },
           "default" : "3"
         }, {
+          "name" : "rich-colors",
+          "description" : "Colour the whole toast by its variant, as Sonner's `richColors`: the background, the border, the title, the description and the close button, besides the icon, which has its variant's colour either way. The colours are tokens (`--success-bg`, `--error-text`, ...), derived from `--success`, `--info`, `--warning` and `--destructive`. A `default` toast keeps its colours.",
+          "value" : {
+            "kind" : "no-value",
+            "required" : false
+          }
+        }, {
           "name" : "th:id",
           "description" : "`id` from a Thymeleaf expression, e.g. `th:id=\"${...}\"`.",
           "value" : {
@@ -6115,6 +6423,13 @@
         }, {
           "name" : "th:visible-toasts",
           "description" : "`visible-toasts` from a Thymeleaf expression, e.g. `th:visible-toasts=\"${...}\"`.",
+          "value" : {
+            "kind" : "expression",
+            "required" : false
+          }
+        }, {
+          "name" : "th:rich-colors",
+          "description" : "`rich-colors` from a Thymeleaf expression, e.g. `th:rich-colors=\"${...}\"`.",
           "value" : {
             "kind" : "expression",
             "required" : false
@@ -6497,6 +6812,14 @@
             "required" : false
           }
         } ]
+      } ],
+      "attributes" : [ {
+        "name" : "sl:validate",
+        "description" : "Validates this control's field on the server while the user edits it, with htmx 4: the URL of the validation endpoint, e.g. `sl:validate=\"@{/bookings/validate}\"`, or `false` to opt out of the validation of its `sl:form`. Writes `hx-post`, `hx-trigger`, `hx-include`, `hx-swap` and, in a `sl:field` with `th:field`, `hx-target`, `hx-select` and `hx-headers`, except those already present.",
+        "value" : {
+          "kind" : "plain",
+          "required" : false
+        }
       } ]
     }
   }
