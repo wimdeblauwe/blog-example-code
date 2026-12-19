@@ -1,0 +1,89 @@
+<html xmlns:th="http://www.thymeleaf.org" xmlns:sl="https://shadleaf.dev/sl">
+<body>
+<!--/*@thymesVar id="expenseId" type="com.wimdeblauwe.examples.spendleaf.expense.ExpenseId"*/-->
+<!--/*@thymesVar id="receipts" type="java.util.List<com.wimdeblauwe.examples.spendleaf.receipt.Receipt>"*/-->
+<!--/*@thymesVar id="upload" type="com.wimdeblauwe.examples.spendleaf.receipt.web.UploadReceiptsFormData"*/-->
+<sl:card th:fragment="card" id="receipts">
+    <sl:card-header>
+        <sl:card-title>Receipts</sl:card-title>
+        <sl:card-description>The manager who approves the expense can download them.</sl:card-description>
+    </sl:card-header>
+    <sl:card-content class="grid gap-6">
+        <th:block th:unless="${receipts.isEmpty()}">
+            <sl:attachment-group th:replace="~{:: list(receipts=${receipts})}"></sl:attachment-group>
+        </th:block>
+
+        <form id="receipts-upload" th:object="${upload}" method="post" enctype="multipart/form-data" novalidate
+              th:action="@{/expenses/{id}/receipts(id=${expenseId.asString()})}"
+              hx:post="@{/expenses/{id}/receipts(id=${expenseId.asString()})}"
+              hx-target="#receipts" hx-swap="outerHTML"
+              hx-config='{"timeout": 300000}'
+              class="grid gap-4">
+            <sl:field th:field="*{files}">
+                <sl:field-label>Add receipts</sl:field-label>
+                <sl:file-upload multiple accept="application/pdf,image/png,image/jpeg" max-size="10MB">
+                    <sl:slot name="description">PDF, PNG or JPG, up to 10 MB each</sl:slot>
+                </sl:file-upload>
+                <sl:field-error/>
+            </sl:field>
+            <div class="flex justify-end">
+                <sl:button type="submit" id="upload-receipts">Upload</sl:button>
+            </div>
+        </form>
+    </sl:card-content>
+</sl:card>
+
+<!--/* The receipts of an expense, without the upload and the Remove action: in the dialog of the Approvals page */-->
+<th:block th:fragment="dialog-content">
+    <p th:if="${receipts.isEmpty()}" id="receipts-none">This expense has no receipts.</p>
+    <!--/* A dialog is too narrow for a row that scrolls sideways: the receipts go one under the other */-->
+    <div th:unless="${receipts.isEmpty()}" id="receipts-list" class="grid gap-3">
+        <th:block th:each="receipt : ${receipts}">
+            <sl:attachment th:replace="~{:: item(receipt=${receipt}, removable=false, fullWidth=true)}"></sl:attachment>
+        </th:block>
+    </div>
+</th:block>
+
+<!--/* The receipts of the card, in a row that scrolls sideways */-->
+<sl:attachment-group th:fragment="list(receipts)" id="receipts-list" label="Receipts">
+    <th:block th:each="receipt : ${receipts}">
+        <sl:attachment th:replace="~{:: item(receipt=${receipt}, removable=true, fullWidth=false)}"></sl:attachment>
+    </th:block>
+</sl:attachment-group>
+
+<!--/* One receipt, with a Download action, and a Remove action when removable */-->
+<sl:attachment th:fragment="item(receipt, removable, fullWidth)" th:id="|receipt-${receipt.id.asString()}|"
+               th:full-width="${fullWidth}">
+    <sl:attachment-media>
+        <sl:icon th:name="${receipt.contentType.type == 'image'} ? 'image' : 'file-text'"/>
+    </sl:attachment-media>
+    <sl:attachment-content>
+        <sl:attachment-title th:text="${receipt.fileName}">hotel-ghent.pdf</sl:attachment-title>
+        <sl:attachment-description
+                th:text="|${#strings.toUpperCase(receipt.contentType.subtype)} · ${@fileSizes.format(receipt.size)}|">
+            PDF · 2.4 MB
+        </sl:attachment-description>
+    </sl:attachment-content>
+    <sl:attachment-actions>
+        <sl:tooltip mode="label">
+            <sl:attachment-action as="a" download hx-boost="false"
+                                  th:id="|receipt-${receipt.id.asString()}-download|"
+                                  th:href="@{/receipts/{id}(id=${receipt.id.asString()})}"
+                                  th:aria-label="|Download ${receipt.fileName}|">
+                <sl:icon name="download"/>
+            </sl:attachment-action>
+            <sl:tooltip-content>Download</sl:tooltip-content>
+        </sl:tooltip>
+        <sl:tooltip mode="label" th:if="${removable}">
+            <sl:attachment-action th:id="|receipt-${receipt.id.asString()}-remove|"
+                                  hx:delete="@{/receipts/{id}(id=${receipt.id.asString()})}"
+                                  hx-target="#receipts" hx-swap="outerHTML"
+                                  th:aria-label="|Remove ${receipt.fileName}|">
+                <sl:icon name="x"/>
+            </sl:attachment-action>
+            <sl:tooltip-content>Remove</sl:tooltip-content>
+        </sl:tooltip>
+    </sl:attachment-actions>
+</sl:attachment>
+</body>
+</html>

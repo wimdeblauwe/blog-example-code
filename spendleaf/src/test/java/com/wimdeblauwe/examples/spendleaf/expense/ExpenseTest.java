@@ -6,6 +6,7 @@ import org.junit.jupiter.params.provider.EnumSource;
 
 import static com.wimdeblauwe.examples.spendleaf.expense.ExpenseMother.expense;
 import static com.wimdeblauwe.examples.spendleaf.expense.ExpenseMother.ALICE;
+import static com.wimdeblauwe.examples.spendleaf.expense.ExpenseMother.BOB;
 import static com.wimdeblauwe.examples.spendleaf.expense.ExpenseMother.CAROL;
 import static com.wimdeblauwe.examples.spendleaf.expense.ExpenseMother.REASON;
 import static org.assertj.core.api.Assertions.assertThat;
@@ -81,5 +82,34 @@ class ExpenseTest {
         assertThatExceptionOfType(OwnExpenseDecisionException.class)
                 .isThrownBy(() -> expense.reject(CAROL, REASON));
         assertThat(expense.getStatus()).isEqualTo(ExpenseStatus.SUBMITTED);
+    }
+
+    @Test
+    void ownerSeesTheirExpense() {
+        Expense expense = expense().owner(ALICE).build();
+
+        assertThat(expense.isVisibleTo(ALICE, false)).isTrue();
+    }
+
+    @Test
+    void otherEmployeeDoesNotSeeTheExpense() {
+        Expense expense = expense().owner(ALICE).status(ExpenseStatus.SUBMITTED).build();
+
+        assertThat(expense.isVisibleTo(BOB, false)).isFalse();
+    }
+
+    @ParameterizedTest
+    @EnumSource(value = ExpenseStatus.class, names = "DRAFT", mode = EnumSource.Mode.EXCLUDE)
+    void managerSeesExpenseOnceSubmitted(ExpenseStatus status) {
+        Expense expense = expense().owner(ALICE).status(status).build();
+
+        assertThat(expense.isVisibleTo(CAROL, true)).isTrue();
+    }
+
+    @Test
+    void managerDoesNotSeeDraftOfSomebodyElse() {
+        Expense expense = expense().owner(ALICE).build();
+
+        assertThat(expense.isVisibleTo(CAROL, true)).isFalse();
     }
 }

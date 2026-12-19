@@ -132,6 +132,15 @@ public class Expense extends AbstractEntity<ExpenseId> {
     }
 
     /**
+     * Whether the user can see the expense and its receipts: the owner always, a manager once it is submitted.
+     *
+     * @param manager whether the user is a manager
+     */
+    public boolean isVisibleTo(Username user, boolean manager) {
+        return owner.equals(user) || (manager && !isDraft());
+    }
+
+    /**
      * Throws when the expense is no longer a draft.
      */
     public void validateIsDraft() {

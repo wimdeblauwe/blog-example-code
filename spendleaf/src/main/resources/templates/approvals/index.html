@@ -15,6 +15,7 @@
     <!--/*@thymesVar id="projects" type="com.wimdeblauwe.examples.spendleaf.infrastructure.web.IdAndNameCollection"*/-->
     <!--/*@thymesVar id="pageUrl" type="java.lang.String"*/-->
     <!--/*@thymesVar id="focusExpense" type="com.wimdeblauwe.examples.spendleaf.expense.ExpenseId"*/-->
+    <!--/*@thymesVar id="receiptCounts" type="java.util.Map<com.wimdeblauwe.examples.spendleaf.expense.ExpenseId, java.lang.Integer>"*/-->
     <div id="approvals-results" th:fragment="results">
         <sl:card id="nothing-to-approve" th:if="${page.totalElements == 0}">
             <sl:card-content>
@@ -51,6 +52,7 @@
                         <th>Category</th>
                         <th>Project</th>
                         <th data-align="end">Amount</th>
+                        <th><span class="sl-sr-only">Receipts</span></th>
                         <th data-align="end"><span class="sl-sr-only">Actions</span></th>
                     </tr>
                     </thead>
@@ -68,6 +70,21 @@
                         <td th:text="${projects.nameOf(expense.project)} ?: '—'">Atlas</td>
                         <td data-align="end"
                             th:text="|€${#numbers.formatDecimal(expense.amount.value, 1, 'DEFAULT', 2, 'DEFAULT')}|">€238.00</td>
+                        <td th:with="receiptCount=${receiptCounts.getOrDefault(expense.id, 0)}">
+                            <sl:tooltip th:if="${receiptCount > 0}">
+                                <sl:button type="button" variant="ghost" size="sm"
+                                           th:id="|approval-${expense.id.asString()}-receipts|"
+                                           hx:get="@{/expenses/{id}/receipts(id=${expense.id.asString()})}"
+                                           hx-target="#expense-receipts-body"
+                                           th:aria-label="|Receipts of ${expense.description}|">
+                                    <sl:icon name="paperclip"/><span th:text="${receiptCount}">2</span>
+                                </sl:button>
+                                <sl:tooltip-content
+                                        th:text="${receiptCount == 1} ? '1 receipt' : |${receiptCount} receipts|">
+                                    2 receipts
+                                </sl:tooltip-content>
+                            </sl:tooltip>
+                        </td>
                         <td data-align="end">
                             <sl:dropdown-menu th:id="|approval-${expense.id.asString()}-actions|">
                                 <sl:dropdown-menu-trigger variant="ghost" size="icon-sm"
@@ -105,6 +122,17 @@
             </div>
         </th:block>
     </div>
+
+    <sl:dialog id="expense-receipts">
+        <sl:dialog-header>
+            <sl:dialog-title>Receipts</sl:dialog-title>
+            <sl:dialog-description>Download a receipt to check the expense.</sl:dialog-description>
+        </sl:dialog-header>
+        <sl:dialog-body/>
+        <sl:dialog-footer>
+            <sl:button variant="outline" commandfor="expense-receipts" command="close">Close</sl:button>
+        </sl:dialog-footer>
+    </sl:dialog>
 
     <sl:dialog id="reject-expenses">
         <sl:dialog-header>

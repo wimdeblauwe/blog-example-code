@@ -47,3 +47,9 @@
   opacity: 0.5;
   transition: opacity 200ms ease-in 150ms;
 }
+
+/* Workaround for Shadleaf 1.2.2: the error in a sheet body is 100% wide plus its side margins, so it runs off the
+   right edge of the sheet. Remove once Shadleaf fixes it. */
+.sheet-body-error {
+  width: auto;
+}

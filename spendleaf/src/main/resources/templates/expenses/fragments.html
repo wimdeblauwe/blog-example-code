@@ -7,6 +7,14 @@
     <sl:field-group th:replace="~{expenses/edit :: fields}"></sl:field-group>
 </form>
 
+<!--/* The body of the edit sheet: the form, and the receipts below it. A validation error only swaps the form. */-->
+<th:block th:fragment="sheet-content">
+    <form th:replace="~{expenses/fragments :: sheet-form}"></form>
+    <div class="mt-6">
+        <sl:card th:replace="~{receipts/fragments :: card}"></sl:card>
+    </div>
+</th:block>
+
 <table>
     <!--/*@thymesVar id="expense" type="com.wimdeblauwe.examples.spendleaf.expense.Expense"*/-->
     <!--/*@thymesVar id="projects" type="com.wimdeblauwe.examples.spendleaf.infrastructure.web.IdAndNameCollection"*/-->

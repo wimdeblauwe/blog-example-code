@@ -16,6 +16,8 @@ import com.wimdeblauwe.examples.spendleaf.infrastructure.web.IdAndName;
 import com.wimdeblauwe.examples.spendleaf.infrastructure.web.IdAndNameCollection;
 import com.wimdeblauwe.examples.spendleaf.infrastructure.vo.Username;
 import com.wimdeblauwe.examples.spendleaf.project.usecase.GetProjects;
+import com.wimdeblauwe.examples.spendleaf.receipt.usecase.GetReceipts;
+import com.wimdeblauwe.examples.spendleaf.receipt.web.UploadReceiptsFormData;
 import io.github.wimdeblauwe.htmx.spring.boot.mvc.HtmxRequest;
 import io.github.wimdeblauwe.htmx.spring.boot.mvc.HtmxResponse;
 import io.github.wimdeblauwe.htmx.spring.boot.mvc.HtmxReswap;
@@ -62,6 +64,7 @@ class ExpenseController {
     private final DeleteExpense deleteExpense;
     private final SubmitExpense submitExpense;
     private final GetProjects getProjects;
+    private final GetReceipts getReceipts;
 
     ExpenseController(GetExpenses getExpenses,
                       GetExpense getExpense,
@@ -69,7 +72,8 @@ class ExpenseController {
                       EditExpense editExpense,
                       DeleteExpense deleteExpense,
                       SubmitExpense submitExpense,
-                      GetProjects getProjects) {
+                      GetProjects getProjects,
+                      GetReceipts getReceipts) {
         this.getExpenses = getExpenses;
         this.getExpense = getExpense;
         this.createExpense = createExpense;
@@ -77,6 +81,7 @@ class ExpenseController {
         this.deleteExpense = deleteExpense;
         this.submitExpense = submitExpense;
         this.getProjects = getProjects;
+        this.getReceipts = getReceipts;
     }
 
     @InitBinder
@@ -158,8 +163,9 @@ class ExpenseController {
         expense.validateIsDraft();
         model.addAttribute("expense", EditExpenseFormData.fromExpense(expense));
         model.addAttribute("editMode", EditMode.UPDATE);
+        addReceiptsCard(model, principal, expense.getId());
         if (targets(htmxRequest, "expense-edit-body")) {
-            return "expenses/fragments :: sheet-form";
+            return "expenses/fragments :: sheet-content";
         }
         return "expenses/edit";
     }
@@ -179,6 +185,7 @@ class ExpenseController {
             if (fromSheet) {
                 return "expenses/fragments :: sheet-form";
             }
+            addReceiptsCard(model, principal, new ExpenseId(id));
             return "expenses/edit";
         }
 
@@ -248,6 +255,15 @@ class ExpenseController {
             return "expenses/fragments :: last-expense-deleted";
         }
         return "expenses/index :: results";
+    }
+
+    /**
+     * What the Receipts card on the edit page needs. Only the owner edits an expense, so never as a manager.
+     */
+    private void addReceiptsCard(Model model, Principal principal, ExpenseId id) {
+        model.addAttribute("expenseId", id);
+        model.addAttribute("receipts", getReceipts.execute(Username.of(principal), false, id));
+        model.addAttribute("upload", new UploadReceiptsFormData());
     }
 
     /**

@@ -19,6 +19,13 @@ import com.wimdeblauwe.examples.spendleaf.project.ProjectId;
 import com.wimdeblauwe.examples.spendleaf.project.repository.InMemoryProjectRepository;
 import com.wimdeblauwe.examples.spendleaf.project.repository.ProjectRepository;
 import com.wimdeblauwe.examples.spendleaf.project.usecase.GetProjects;
+import com.wimdeblauwe.examples.spendleaf.infrastructure.web.FileSizes;
+import com.wimdeblauwe.examples.spendleaf.receipt.Receipt;
+import com.wimdeblauwe.examples.spendleaf.receipt.repository.InMemoryReceiptRepository;
+import com.wimdeblauwe.examples.spendleaf.receipt.repository.ReceiptRepository;
+import com.wimdeblauwe.examples.spendleaf.receipt.storage.InMemoryReceiptStorage;
+import com.wimdeblauwe.examples.spendleaf.receipt.storage.ReceiptStorage;
+import com.wimdeblauwe.examples.spendleaf.receipt.usecase.GetReceipts;
 import io.github.wimdeblauwe.shadleaf.toast.Toast;
 import org.htmlunit.WebClient;
 import org.htmlunit.html.DomNode;
@@ -32,10 +39,13 @@ import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.boot.test.context.TestConfiguration;
 import org.springframework.boot.webmvc.test.autoconfigure.WebMvcTest;
 import org.springframework.context.annotation.Bean;
+import org.springframework.context.annotation.Import;
+import org.springframework.core.io.ByteArrayResource;
 import org.springframework.data.domain.PageRequest;
 import org.springframework.mock.web.MockHttpServletResponse;
 import org.springframework.security.test.context.support.WithMockUser;
 import org.springframework.test.web.servlet.MockMvc;
+import org.springframework.transaction.support.TransactionOperations;
 
 import java.time.LocalDate;
 import java.util.List;
@@ -46,6 +56,7 @@ import static com.wimdeblauwe.examples.spendleaf.expense.ExpenseMother.ALICE;
 import static com.wimdeblauwe.examples.spendleaf.expense.ExpenseMother.BOB;
 import static com.wimdeblauwe.examples.spendleaf.expense.ExpenseMother.CAROL;
 import static com.wimdeblauwe.examples.spendleaf.expense.ExpenseMother.REASON;
+import static com.wimdeblauwe.examples.spendleaf.receipt.ReceiptMother.receipt;
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.api.Assertions.tuple;
 import static org.hamcrest.Matchers.containsString;
@@ -62,6 +73,7 @@ import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.view;
 
 @WebMvcTest(ExpenseController.class)
+@Import(FileSizes.class) // used by the Receipts card on the edit page
 @WithMockUser(username = "alice") // the default owner of ExpenseMother
 class ExpenseControllerTest {
 
@@ -73,12 +85,18 @@ class ExpenseControllerTest {
     private ExpenseRepository repository;
     @Autowired
     private ProjectRepository projectRepository;
+    @Autowired
+    private InMemoryReceiptRepository receiptRepository;
+    @Autowired
+    private InMemoryReceiptStorage receiptStorage;
 
     @BeforeEach
     void setUp() {
         // The in-memory repository is shared by all tests of this class
         repository.deleteAll();
         projectRepository.deleteAll();
+        receiptRepository.deleteAll();
+        receiptStorage.deleteAll();
         webClient.getOptions().setCssEnabled(false);
         webClient.getOptions().setJavaScriptEnabled(false);
     }
@@ -417,6 +435,8 @@ class ExpenseControllerTest {
         HtmlPage page = webClient.getPage("/expenses/create");
         assertThat(page.getElementById("expense-form")).isNotNull();
         assertThat(page.getElementById("description").getAttribute("name")).isEqualTo("description");
+        // Receipts can only be added to an expense that exists
+        assertThat(page.getElementById("receipts")).isNull();
     }
 
     @Test
@@ -534,6 +554,34 @@ class ExpenseControllerTest {
     }
 
     @Test
+    void testEditExpenseForm_showsReceiptsCard() throws Exception {
+        ExpenseId id = repository.nextId();
+        repository.save(expense().id(id).build());
+        Receipt receipt = receipt(id, "hotel-ghent.pdf");
+        receiptRepository.save(receipt);
+
+        HtmlPage page = webClient.getPage("/expenses/" + id.asString());
+
+        String receiptId = receipt.getId().asString();
+        assertThat(page.getElementById("receipt-" + receiptId).asNormalizedText()).contains("hotel-ghent.pdf", "PDF · 120 KB");
+        assertThat(page.getElementById("receipt-" + receiptId + "-download").getAttribute("href"))
+                .isEqualTo("/receipts/" + receiptId);
+        assertThat(page.getElementById("receipts-upload").getAttribute("action"))
+                .isEqualTo("/expenses/" + id.asString() + "/receipts");
+    }
+
+    @Test
+    void testEditExpenseForm_noReceipts() throws Exception {
+        ExpenseId id = repository.nextId();
+        repository.save(expense().id(id).build());
+
+        HtmlPage page = webClient.getPage("/expenses/" + id.asString());
+
+        assertThat(page.getElementById("receipts")).isNotNull();
+        assertThat(page.getElementById("receipts-list")).isNull();
+    }
+
+    @Test
     void testEditExpenseForm_unknownExpense() throws Exception {
         mockMvc.perform(get("/expenses/" + UUID.randomUUID()))
                 .andExpect(status().isNotFound());
@@ -647,17 +695,20 @@ class ExpenseControllerTest {
     void testEditExpenseForm_inTheSheet() throws Exception {
         ExpenseId id = repository.nextId();
         repository.save(expense().id(id).description("Taxi").build());
+        receiptRepository.save(receipt(id, "taxi-ghent.pdf"));
 
         String html = mockMvc.perform(get("/expenses/" + id.asString())
                                               .header("HX-Request", "true")
                                               .header("HX-Target", "div#expense-edit-body"))
                 .andExpect(status().isOk())
-                .andExpect(view().name("expenses/fragments :: sheet-form"))
+                .andExpect(view().name("expenses/fragments :: sheet-content"))
                 .andReturn().getResponse().getContentAsString();
 
-        assertThat(html).startsWith("<form id=\"expense-sheet-form\"")
-                .contains("hx-post=\"/expenses/" + id.asString() + "\"")
+        assertThat(html.strip()).startsWith("<form id=\"expense-sheet-form\"");
+        assertThat(html).contains("hx-post=\"/expenses/" + id.asString() + "\"")
                 .contains("value=\"Taxi\"")
+                // The receipts below the form, with an upload form of their own
+                .contains("id=\"receipts\"", "taxi-ghent.pdf", "id=\"receipts-upload\"")
                 .doesNotContain("<html");
     }
 
@@ -790,6 +841,24 @@ class ExpenseControllerTest {
     }
 
     @Test
+    void testDeleteExpense_alsoDeletesItsReceipts() throws Exception {
+        ExpenseId id = repository.nextId();
+        repository.save(expense().id(id).description("Hotel").build());
+        Receipt receipt = receipt(id, "hotel-ghent.pdf");
+        receiptRepository.save(receipt);
+        receiptStorage.store(receipt.getId(), new ByteArrayResource(new byte[]{1, 2, 3}));
+
+        mockMvc.perform(post("/expenses").with(csrf())
+                                .header("HX-Request", "true")
+                                .header("HX-Target", "div#expenses-results")
+                                .param("delete", id.asString()))
+                .andExpect(status().isOk());
+
+        assertThat(receiptRepository.findAllByExpenseId(id)).isEmpty();
+        assertThat(receiptStorage.contains(receipt.getId())).isFalse();
+    }
+
+    @Test
     void testDeleteExpense_lastRowFocusesTheRowBefore() throws Exception {
         ExpenseId hotel = repository.nextId();
         repository.save(expense().id(hotel).description("Hotel").date(LocalDate.of(2026, 11, 12)).build());
@@ -916,8 +985,26 @@ class ExpenseControllerTest {
         }
 
         @Bean
-        DeleteExpense deleteExpense(ExpenseRepository expenseRepository) {
-            return new DeleteExpense(expenseRepository);
+        InMemoryReceiptRepository receiptRepository() {
+            return new InMemoryReceiptRepository();
+        }
+
+        @Bean
+        InMemoryReceiptStorage receiptStorage() {
+            return new InMemoryReceiptStorage();
+        }
+
+        @Bean
+        DeleteExpense deleteExpense(ExpenseRepository expenseRepository,
+                                    ReceiptRepository receiptRepository,
+                                    ReceiptStorage receiptStorage) {
+            return new DeleteExpense(expenseRepository, receiptRepository, receiptStorage,
+                                     TransactionOperations.withoutTransaction());
+        }
+
+        @Bean
+        GetReceipts getReceipts(ExpenseRepository expenseRepository, ReceiptRepository receiptRepository) {
+            return new GetReceipts(expenseRepository, receiptRepository);
         }
 
         @Bean

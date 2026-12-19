@@ -18,6 +18,8 @@ import com.wimdeblauwe.examples.spendleaf.project.ProjectId;
 import com.wimdeblauwe.examples.spendleaf.project.repository.InMemoryProjectRepository;
 import com.wimdeblauwe.examples.spendleaf.project.repository.ProjectRepository;
 import com.wimdeblauwe.examples.spendleaf.project.usecase.GetProjects;
+import com.wimdeblauwe.examples.spendleaf.receipt.repository.InMemoryReceiptRepository;
+import com.wimdeblauwe.examples.spendleaf.receipt.usecase.CountReceipts;
 import io.github.wimdeblauwe.shadleaf.toast.Toast;
 import org.htmlunit.WebClient;
 import org.htmlunit.html.DomNode;
@@ -45,6 +47,7 @@ import static com.wimdeblauwe.examples.spendleaf.expense.ExpenseMother.ALICE;
 import static com.wimdeblauwe.examples.spendleaf.expense.ExpenseMother.BOB;
 import static com.wimdeblauwe.examples.spendleaf.expense.ExpenseMother.CAROL;
 import static com.wimdeblauwe.examples.spendleaf.expense.ExpenseMother.expense;
+import static com.wimdeblauwe.examples.spendleaf.receipt.ReceiptMother.receipt;
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.api.Assertions.tuple;
 import static org.hamcrest.Matchers.equalTo;
@@ -72,12 +75,15 @@ class ApprovalControllerTest {
     private ExpenseRepository repository;
     @Autowired
     private ProjectRepository projectRepository;
+    @Autowired
+    private InMemoryReceiptRepository receiptRepository;
 
     @BeforeEach
     void setUp() {
         // The in-memory repositories are shared by all tests of this class
         repository.deleteAll();
         projectRepository.deleteAll();
+        receiptRepository.deleteAll();
         webClient.getOptions().setCssEnabled(false);
         webClient.getOptions().setJavaScriptEnabled(false);
     }
@@ -137,6 +143,24 @@ class ApprovalControllerTest {
         assertThat(row.getCell(5).asNormalizedText()).isEqualTo("Atlas");
         assertThat(row.getCell(6).asNormalizedText()).isEqualTo("€238.00");
         assertThat(page.getElementById("nothing-to-approve")).isNull();
+    }
+
+    @Test
+    void testIndex_receipts() throws Exception {
+        ExpenseId withReceipts = saveSubmitted(ALICE, "Hotel Ghent, 2 nights");
+        ExpenseId withoutReceipts = saveSubmitted(BOB, "Taxi");
+        receiptRepository.save(receipt(withReceipts, "hotel-ghent.pdf"));
+        receiptRepository.save(receipt(withReceipts, "parking.pdf"));
+
+        HtmlPage page = webClient.getPage("/approvals");
+
+        HtmlElement button = page.getHtmlElementById("approval-" + withReceipts.asString() + "-receipts");
+        assertThat(button.asNormalizedText()).isEqualTo("2");
+        assertThat(button.getAttribute("aria-label")).isEqualTo("Receipts of Hotel Ghent, 2 nights");
+        assertThat(button.getAttribute("hx-get")).isEqualTo("/expenses/" + withReceipts.asString() + "/receipts");
+        assertThat(button.getAttribute("hx-target")).isEqualTo("#expense-receipts-body");
+        // Without receipts, the row has no paperclip
+        assertThat(page.getElementById("approval-" + withoutReceipts.asString() + "-receipts")).isNull();
     }
 
     @Test
@@ -467,6 +491,16 @@ class ApprovalControllerTest {
         @Bean
         GetProjects getProjects(ProjectRepository projectRepository) {
             return new GetProjects(projectRepository);
+        }
+
+        @Bean
+        InMemoryReceiptRepository receiptRepository() {
+            return new InMemoryReceiptRepository();
+        }
+
+        @Bean
+        CountReceipts countReceipts(InMemoryReceiptRepository receiptRepository) {
+            return new CountReceipts(receiptRepository);
         }
     }
 }

@@ -9,6 +9,7 @@ import com.wimdeblauwe.examples.spendleaf.infrastructure.vo.Username;
 import com.wimdeblauwe.examples.spendleaf.infrastructure.web.IdAndName;
 import com.wimdeblauwe.examples.spendleaf.infrastructure.web.IdAndNameCollection;
 import com.wimdeblauwe.examples.spendleaf.project.usecase.GetProjects;
+import com.wimdeblauwe.examples.spendleaf.receipt.usecase.CountReceipts;
 import io.github.wimdeblauwe.htmx.spring.boot.mvc.HtmxRequest;
 import io.github.wimdeblauwe.htmx.spring.boot.mvc.HtmxResponse;
 import io.github.wimdeblauwe.htmx.spring.boot.mvc.HtmxReswap;
@@ -44,15 +45,18 @@ class ApprovalController {
     private final ApproveExpenses approveExpenses;
     private final RejectExpenses rejectExpenses;
     private final GetProjects getProjects;
+    private final CountReceipts countReceipts;
 
     ApprovalController(GetExpensesToApprove getExpensesToApprove,
                        ApproveExpenses approveExpenses,
                        RejectExpenses rejectExpenses,
-                       GetProjects getProjects) {
+                       GetProjects getProjects,
+                       CountReceipts countReceipts) {
         this.getExpensesToApprove = getExpensesToApprove;
         this.approveExpenses = approveExpenses;
         this.rejectExpenses = rejectExpenses;
         this.getProjects = getProjects;
+        this.countReceipts = countReceipts;
     }
 
     @InitBinder
@@ -70,7 +74,7 @@ class ApprovalController {
 
     @GetMapping
     public String index(Pageable pageable, Principal principal, HtmxRequest htmxRequest, Model model) {
-        model.addAttribute("page", getExpensesToApprove.execute(Username.of(principal), pageable));
+        addPage(model, getExpensesToApprove.execute(Username.of(principal), pageable));
         model.addAttribute("pageUrl", pageUrl());
         return wantsResults(htmxRequest) ? "approvals/index :: results" : "approvals/index";
     }
@@ -184,11 +188,19 @@ class ApprovalController {
             pageUrl = UriComponentsBuilder.fromUriString(pageUrl).replaceQueryParam("page", page.getNumber()).toUriString();
             htmxResponse.setReplaceUrl(pageUrl);
         }
-        model.addAttribute("page", page);
+        addPage(model, page);
         model.addAttribute("pageUrl", pageUrl);
         model.addAttribute("focusExpense", focus != null ? focus.apply(page) : null);
         htmxResponse.addTrigger("sl-toast", toast);
         return "approvals/index :: results";
+    }
+
+    /**
+     * The expenses of the page, and the number of receipts of each one for the paperclip in its row.
+     */
+    private void addPage(Model model, Page<Expense> page) {
+        model.addAttribute("page", page);
+        model.addAttribute("receiptCounts", countReceipts.execute(page.map(Expense::getId).getContent()));
     }
 
     /**

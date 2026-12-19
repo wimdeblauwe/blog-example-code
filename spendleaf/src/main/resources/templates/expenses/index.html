@@ -118,7 +118,10 @@
         <sl:sheet-header>
             <sl:sheet-title>Edit expense</sl:sheet-title>
         </sl:sheet-header>
-        <sl:sheet-body/>
+        <sl:sheet-body>
+            <!-- Also shown when an upload of receipts is larger than spring.servlet.multipart.max-request-size -->
+            <sl:slot name="error">Something went wrong. Please try again. An upload of receipts can be at most 50 MB in total.</sl:slot>
+        </sl:sheet-body>
         <sl:sheet-footer show-close-button>
             <sl:button type="submit" form="expense-sheet-form">Save expense</sl:button>
         </sl:sheet-footer>

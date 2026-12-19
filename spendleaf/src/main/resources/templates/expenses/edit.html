@@ -92,6 +92,9 @@
             </sl:card-footer>
         </sl:card>
     </form>
+    <div th:if="${editMode.name() == 'UPDATE'}" class="mt-6 max-w-2xl">
+        <sl:card th:replace="~{receipts/fragments :: card}"></sl:card>
+    </div>
 </div>
 </body>
 </html>
